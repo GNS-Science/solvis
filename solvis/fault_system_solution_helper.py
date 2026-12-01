@@ -1,6 +1,7 @@
 """Provides a simple rupture grouping feature."""
 
-from typing import TYPE_CHECKING, Dict, Iterator, List, Optional
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
 """
 NAMES
@@ -15,8 +16,8 @@ if TYPE_CHECKING:
 
 
 def build_rupture_groups(
-    solution: 'InversionSolution', rupture_ids: Optional[List[int]] = None, min_overlap: float = 0.8
-) -> Iterator[Dict]:
+    solution: 'InversionSolution', rupture_ids: list[int] | None = None, min_overlap: float = 0.8
+) -> Iterator[dict]:
     """Group ruptures that are similar.
 
     Arguments:
@@ -33,7 +34,7 @@ def build_rupture_groups(
     count = 0
     sample_sections = None
     sample_rupt = None
-    sample_ruptures: List[int] = []
+    sample_ruptures: list[int] = []
 
     for rupt_id in rupture_ids:
         sections = dfrs[dfrs.rupture == rupt_id]['section'].tolist()

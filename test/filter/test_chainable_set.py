@@ -12,10 +12,14 @@ class FilterExampleClass(ChainableSetBase):
     def __init__(self, solution):
         self._solution = solution
 
-    def for_example_a(self, _input={1, 2, 3, 4}, join_prior: str = 'intersection'):
+    def for_example_a(self, _input=None, join_prior: str = 'intersection'):
+        if _input is None:
+            _input = {1, 2, 3, 4}
         return self.new_chainable_set(_input, self._solution, join_prior=join_prior)
 
-    def for_example_b(self, _input={3, 4, 5, 6}, join_prior: str = 'intersection'):
+    def for_example_b(self, _input=None, join_prior: str = 'intersection'):
+        if _input is None:
+            _input = {3, 4, 5, 6}
         return self.new_chainable_set(_input, self._solution, join_prior=join_prior)
 
 

@@ -39,7 +39,7 @@ class TestRates(unittest.TestCase):
         assert out0.all() == out1.all()
 
 
-class TestSerialisation(object):
+class TestSerialisation:
     @pytest.mark.parametrize("compatible", [True, False])
     @pytest.mark.parametrize("base_archive_path", [True, False])
     def test_write_to_archive(self, crustal_fixture, archives, compatible, base_archive_path):

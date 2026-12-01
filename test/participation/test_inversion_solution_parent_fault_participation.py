@@ -22,13 +22,13 @@ def test_parent_fault_participation_rate_vs_section_rates(crustal_solution_fixtu
     subsection_ids = FilterSubsectionIds(solution).for_parent_fault_names([fault_name])
     section_rates = SolutionParticipation(solution).section_participation_rates(subsection_ids)
     print(section_rates)
-    assert (
-        sum(section_rates.participation_rate) >= expected_rate
-    ), "sum(section rates) should not be less than parent rate"
+    assert sum(section_rates.participation_rate) >= expected_rate, (
+        "sum(section rates) should not be less than parent rate"
+    )
     assert max(section_rates.participation_rate) <= expected_rate, "max(section rates) should not exceed parent rate"
-    assert (
-        sum(section_rates.participation_rate) / len(section_rates.participation_rate) <= expected_rate
-    ), "mean(section rates) should not exceed parent rate"
+    assert sum(section_rates.participation_rate) / len(section_rates.participation_rate) <= expected_rate, (
+        "mean(section rates) should not exceed parent rate"
+    )
 
 
 @pytest.mark.parametrize("fault_name, expected_rate", parent_fault_rates)

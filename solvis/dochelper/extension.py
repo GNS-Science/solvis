@@ -5,7 +5,6 @@ Lifted from https://mkdocstrings.github.io/griffe/guide/users/extending/#full-ex
 
 import ast
 import inspect
-from typing import Optional, Union
 
 import griffe
 
@@ -17,16 +16,16 @@ logger.setLevel('DEBUG')
 class DynamicDocstrings(griffe.Extension):
     """The helper class."""
 
-    def __init__(self, object_paths: Optional[list[str]] = None) -> None:
+    def __init__(self, object_paths: list[str] | None = None) -> None:
         self.object_paths = object_paths
         logger.debug(object_paths)
         # assert 0
 
     def on_instance(
         self,
-        node: Union[ast.AST, griffe.ObjectNode],
+        node: ast.AST | griffe.ObjectNode,
         obj: griffe.Object,
-        agent: Union[griffe.Visitor, griffe.Inspector],
+        agent: griffe.Visitor | griffe.Inspector,
         **kwargs,
     ) -> None:
         logger.info(f'obj {obj} {obj.path}')

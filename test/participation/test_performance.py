@@ -90,14 +90,14 @@ def test_combo_filtering_options():
     t0 = time.perf_counter()
     fs0 = faster_combo_filter(df0, subsection_ids, rids)
     t1 = time.perf_counter()
-    print(f'faster combo filter .loc took : {t1-t0} seconds')
+    print(f'faster combo filter .loc took : {t1 - t0} seconds')
     # print(fs0.info())
     print()
 
     t2 = time.perf_counter()
     fs1 = current_combo_filter(df0, subsection_ids, rids)
     t3 = time.perf_counter()
-    print(f'current combo filter took : {t3-t2} seconds')
+    print(f'current combo filter took : {t3 - t2} seconds')
     # print(fs1.info())
     print()
 
@@ -121,8 +121,8 @@ def test_combo_filtering_options():
     new_rates = fs0.pivot_table(values="Annual Rate", index=['section'], aggfunc='sum')
     t13 = time.perf_counter()
 
-    print(f'aggregate old: {t12-t10}')
-    print(f'aggregate faster (reindex/.loc): {t13-t12}')
+    print(f'aggregate old: {t12 - t10}')
+    print(f'aggregate faster (reindex/.loc): {t13 - t12}')
     # print(f'aggregate slower (query): {t12-t11}')
 
     # assert old_rates["Annual Rate"].all() == slow_query_rates["Annual Rate"].all()
@@ -176,7 +176,7 @@ def test_rupture_filtering_options():
     t0 = time.perf_counter()
     fs0 = faster_rupture_filter(solution, rids)
     t1 = time.perf_counter()
-    print(f'fastest rupture filter .loc took : {t1-t0} seconds')
+    print(f'fastest rupture filter .loc took : {t1 - t0} seconds')
     print(fs0)
     print()
 
@@ -184,7 +184,7 @@ def test_rupture_filtering_options():
     fs1 = original_rupture_filter(solution, rids)
     t3 = time.perf_counter()
 
-    print(f'current rupture filter .loc took : {t3-t2} seconds')
+    print(f'current rupture filter .loc took : {t3 - t2} seconds')
     print(fs1)
     print()
 
@@ -212,7 +212,7 @@ def test_subsection_filtering_options():
     t0 = time.perf_counter()
     fs0 = faster_subsection_filter(solution, subsection_ids)
     t1 = time.perf_counter()
-    print(f'fastest section filter .loc took : {t1-t0} seconds')
+    print(f'fastest section filter .loc took : {t1 - t0} seconds')
     print(fs0)
     print()
 
@@ -220,7 +220,7 @@ def test_subsection_filtering_options():
     fs1 = original_subsection_filter(solution, subsection_ids)
     t3 = time.perf_counter()
 
-    print(f'current section filter .loc took : {t3-t2} seconds')
+    print(f'current section filter .loc took : {t3 - t2} seconds')
     print(fs1)
     print()
 
@@ -252,7 +252,7 @@ def test_section_performance():
         # .for_magnitude(5, 8.2)
 
         t01 = time.perf_counter()
-        print(f'filter ruptures took {t01-t0} seconds')
+        print(f'filter ruptures took {t01 - t0} seconds')
 
         # # get rupture fault sections (rs) with rates for those ruptures
         # df0 = solution.model.rs_with_rupture_rates
@@ -277,14 +277,14 @@ def test_section_performance():
         print(f'rupture subsections: {len(subsection_ids)}')
 
         t2 = time.perf_counter()
-        print(f'filter rupture subsections took : {t2-t1} seconds')
+        print(f'filter rupture subsections took : {t2 - t1} seconds')
 
         section_rates = SolutionParticipation(solution).section_participation_rates(
             list(subsection_ids)
         )  # , list(rupture_ids))
 
         t3 = time.perf_counter()
-        print(f'section rates took {t3-t2} seconds')
+        print(f'section rates took {t3 - t2} seconds')
         print(f"section_rates shape: {section_rates.shape}")
 
     for _pass in range(2):

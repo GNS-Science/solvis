@@ -19,8 +19,8 @@ Examples:
 import io
 import logging
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Optional, Union
 
 import geopandas as gpd
 
@@ -49,7 +49,7 @@ class InversionSolution:
      fault_surfaces: get a geopandas dataframe representing the fault surfaces.
     """
 
-    def __init__(self, solution_file: Optional[InversionSolutionFile] = None):
+    def __init__(self, solution_file: InversionSolutionFile | None = None):
         """Instantiate a new instance.
 
         Args:
@@ -118,7 +118,7 @@ class InversionSolution:
         return SolutionSurfacesBuilder(self).rupture_surface(rupture_id)
 
     @staticmethod
-    def from_archive(instance_or_path: Union[Path, str, io.BytesIO]) -> 'InversionSolution':
+    def from_archive(instance_or_path: Path | str | io.BytesIO) -> 'InversionSolution':
         """Deserialise an inversion solution instance from a zip archive.
 
         Archive validity is checked with the presence of a `ruptures/indices.csv` file.
@@ -179,7 +179,7 @@ class InversionSolution:
     def scale_rupture_rates(
         solution: 'InversionSolution',
         scale: float,
-        rupture_ids: Optional[Iterable[int]] = None,
+        rupture_ids: Iterable[int] | None = None,
     ) -> 'InversionSolution':
         """
         Scale the rupture rates by a given factor.
@@ -239,8 +239,8 @@ class BranchInversionSolution(InversionSolution):
     """
 
     branch: ModelLogicTreeBranch
-    fault_system: Union[str, None] = ""
-    rupture_set_id: Union[str, None] = ""
+    fault_system: str | None = ""
+    rupture_set_id: str | None = ""
 
     @staticmethod
     def new_branch_solution(

@@ -22,10 +22,10 @@ uv sync --all-groups
 - `uv run tox -e py312` — tests with coverage for a specific Python version
 
 ### Code Quality
-- `uv run tox -e format` — apply formatting (black + isort)
-- `uv run tox -e lint` — lint and type checking (flake8 + mypy)
-- `uv run black solvis test` — format code (line-length 120, skip string normalization)
-- `uv run isort solvis test` — sort imports
+- `uv run tox -e format` — apply formatting (ruff format + import sorting)
+- `uv run tox -e lint` — lint and type checking (ruff + mypy)
+- `uv run ruff format solvis test` — format code (line-length 120, quote style preserved)
+- `uv run ruff check --fix solvis test` — lint, sort imports and apply safe fixes
 - `uv run mypy solvis test` — type checking (uses pandera plugin)
 
 ### Documentation
@@ -63,8 +63,8 @@ Core: geopandas, pandas, pandera, pyproj, nzshm-common, nzshm-model. Optional: p
 
 - **Line length:** 120 characters
 - **Docstrings:** Google style
-- **Formatting:** black (skip-string-normalization) + isort
-- **Linting:** flake8 (max-complexity 18) + mypy with pandera plugin
+- **Formatting:** ruff format (quote style preserved) + ruff import sorting
+- **Linting:** ruff (max-complexity 18) + mypy with pandera plugin
 - **Test framework:** pytest with markers: `slow`, `performance`, `TODO_check_values`
 - **Test fixtures:** test archives in `test/fixtures/`; fixtures defined in `test/conftest.py`
 - **DataFrame validation:** Use Pandera DataFrameModel schemas for any new DataFrame structures

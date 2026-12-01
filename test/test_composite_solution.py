@@ -2,7 +2,6 @@
 import pathlib
 import tempfile
 from copy import deepcopy
-from test.conftest import branch_solutions
 
 import geopandas as gpd
 import nzshm_model as nm
@@ -10,6 +9,7 @@ import pytest
 
 # import solvis
 from solvis import CompositeSolution, FaultSystemSolution
+from test.conftest import branch_solutions
 
 current_model = nm.get_model_version(nm.CURRENT_VERSION)
 slt = current_model.source_logic_tree
@@ -22,8 +22,7 @@ RATE_COLUMNS_A = 6
 
 
 @pytest.mark.slow
-class TestThreeFaultSystems(object):
-
+class TestThreeFaultSystems:
     # @pytest.mark.skip('TODO_check_values')
     def test_composite_rates_shape(self, composite_fixture):
         assert composite_fixture.rupture_rates.shape == (
@@ -53,8 +52,7 @@ class TestThreeFaultSystems(object):
         assert surfaces.shape == (809, 15)
 
 
-class TestThreeSmallFaultSystems(object):
-
+class TestThreeSmallFaultSystems:
     # @pytest.mark.skip('TODO_check_values')
     def test_composite_rates_shape(self, small_composite_fixture):
         assert small_composite_fixture.rupture_rates.shape == (

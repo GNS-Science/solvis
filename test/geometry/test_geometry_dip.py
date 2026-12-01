@@ -191,7 +191,7 @@ class TestDipDirectionCrustal(unittest.TestCase):
         <i123 sectionId="123" sectionName="Fowlers" aveLongTermSlipRate="0.50" slipRateStdDev="0.35"
             aveDip="90.0"
             aveRake="180.0" aveUpperDepth="0.0" aveLowerDepth="27.9" aseismicSlipFactor="0.0" couplingCoeff="1.0"
-            dipDirection="163.0" parentSectionId="-1" connector="false" domainNo="14" domainName="Marlborough Fault System"> # noqa
+            dipDirection="163.0" parentSectionId="-1" connector="false" domainNo="14" domainName="Marlborough Fault System">
           <FaultTrace name="Fowlers">
             <Location Latitude="-42.1869" Longitude="173.0723" Depth="0.0000"/>
             <Location Latitude="-42.2270" Longitude="173.0207" Depth="0.0000"/>
@@ -204,7 +204,7 @@ class TestDipDirectionCrustal(unittest.TestCase):
           </FaultTrace>
         </i123>
 
-        """
+        """  # noqa: E501
         sections = list(self.fault_sections.iterrows())[47:][:14]
         test = [calc_dip_error_margin(idx, section, calc_dip_dir(idx, section), 15) for idx, section in sections]
 
@@ -224,7 +224,7 @@ class TestDipDirectionCrustal(unittest.TestCase):
         <i35 sectionId="35" sectionName="Barefell" aveLongTermSlipRate="0.50" slipRateStdDev="0.38"
             aveDip="60.0"
             aveRake="160.0" aveUpperDepth="0.0" aveLowerDepth="28.9" aseismicSlipFactor="0.0" couplingCoeff="1.0"
-            dipDirection="291.9" parentSectionId="-1" connector="false" domainNo="14" domainName="Marlborough Fault System"> # noqa
+            dipDirection="291.9" parentSectionId="-1" connector="false" domainNo="14" domainName="Marlborough Fault System">
           <FaultTrace name="Barefell">
             <Location Latitude="-42.2460" Longitude="173.1168" Depth="0.0000"/>
             <Location Latitude="-42.1933" Longitude="173.1280" Depth="0.0000"/>
@@ -232,7 +232,7 @@ class TestDipDirectionCrustal(unittest.TestCase):
             <Location Latitude="-42.0989" Longitude="173.1947" Depth="0.0000"/>
           </FaultTrace>
         </i35>
-        """
+        """  # noqa: E501
         sections = list(self.fault_sections.iterrows())[62:][:3]
         test = [calc_dip_error_margin(idx, section, calc_dip_dir(idx, section), 0) for idx, section in sections]
 

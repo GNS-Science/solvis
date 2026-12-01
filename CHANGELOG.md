@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+### Changed
+- replaced black, isort and flake8 with ruff (#118)
+
 ## [1.4.0] 2026-11-24
 ### Changed
 - python: requires >=3.12,<4 (dropped 3.10, 3.11); test matrix 3.12, 3.13, 3.14

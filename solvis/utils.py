@@ -1,7 +1,6 @@
 """Helper functions for solvis."""
 
 from pathlib import Path
-from typing import Union
 
 import geopandas as gpd
 import pandas as pd
@@ -30,7 +29,7 @@ def mfd_hist(ruptures_df: pd.DataFrame, rate_column: str = "Annual Rate") -> pd.
     return mfd
 
 
-def export_geojson(gdf: gpd.GeoDataFrame, filename: Union[str, Path], **kwargs):
+def export_geojson(gdf: gpd.GeoDataFrame, filename: str | Path, **kwargs):
     """Export GeoDataFrame to json file.
 
     Args:

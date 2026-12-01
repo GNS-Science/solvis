@@ -27,7 +27,8 @@ Examples:
     ```
 """
 
-from typing import TYPE_CHECKING, Iterable, List, Optional, Set, Union, cast
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, cast
 
 import geopandas as gpd
 import shapely.geometry
@@ -64,7 +65,7 @@ class FilterRuptureIds(ChainableSetBase):
         self._drop_zero_rates = drop_zero_rates
         self._filter_subsection_ids = FilterSubsectionIds(solution)
         self._filter_parent_fault_ids = FilterParentFaultIds(solution)
-        self.__rupture_sections: Optional['pd.DataFrame'] = None
+        self.__rupture_sections: pd.DataFrame | None = None
 
     def _ruptures_with_or_without_rupture_rates(self, drop_zero_rates: bool = False) -> 'pd.DataFrame':
         """Get ruptures with or without rupture rates.
@@ -115,7 +116,7 @@ class FilterRuptureIds(ChainableSetBase):
         self.__rupture_sections = df0
         return self.__rupture_sections
 
-    def _get_rupture_ids_for_subsection_ids(self, subsection_ids: Iterable[int]) -> Set[int]:
+    def _get_rupture_ids_for_subsection_ids(self, subsection_ids: Iterable[int]) -> set[int]:
         """Get rupture ids for given subsection ids.
 
         Args:
@@ -128,7 +129,7 @@ class FilterRuptureIds(ChainableSetBase):
         ids = df0[df0['section'].isin(list(subsection_ids))]['rupture'].tolist()
         return set([int(id) for id in ids])
 
-    def tolist(self) -> List[int]:
+    def tolist(self) -> list[int]:
         """
         Returns the filtered rupture ids as a list of integers.
 
@@ -151,8 +152,8 @@ class FilterRuptureIds(ChainableSetBase):
     def for_named_fault_names(
         self,
         named_fault_names: Iterable[str],
-        join_type: Union[SetOperationEnum, str] = 'union',
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_type: SetOperationEnum | str = 'union',
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Filter rupture ids based on named fault names.
 
@@ -179,7 +180,7 @@ class FilterRuptureIds(ChainableSetBase):
         if isinstance(join_type, str):
             join_type = SetOperationEnum[join_type.upper()]
 
-        rupture_id_sets: List[Set[int]] = []
+        rupture_id_sets: list[set[int]] = []
         for named_fault_name in named_fault_names:
             parent_fault_ids = named_fault.named_fault_table().loc[named_fault_name].parent_fault_ids
             rupture_ids = self.for_parent_fault_ids(parent_fault_ids, join_prior=join_prior).chained_set
@@ -196,8 +197,8 @@ class FilterRuptureIds(ChainableSetBase):
     def for_parent_fault_names(
         self,
         parent_fault_names: Iterable[str],
-        join_type: Union[SetOperationEnum, str] = 'union',
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_type: SetOperationEnum | str = 'union',
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Filter rupture ids based on parent fault names.
 
@@ -230,7 +231,7 @@ class FilterRuptureIds(ChainableSetBase):
     def for_parent_fault_id(
         self,
         parent_fault_id: int,
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """
         Find ruptures that occur on the given parent fault id.
@@ -249,8 +250,8 @@ class FilterRuptureIds(ChainableSetBase):
     def for_parent_fault_ids(
         self,
         parent_fault_ids: Iterable[int],
-        join_type: Union[SetOperationEnum, str] = 'union',
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_type: SetOperationEnum | str = 'union',
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Find ruptures that occur on the given parent_fault ids.
 
@@ -266,7 +267,7 @@ class FilterRuptureIds(ChainableSetBase):
         if isinstance(join_type, str):
             join_type = SetOperationEnum[join_type.upper()]
 
-        rupture_id_sets: List[Set[int]] = []
+        rupture_id_sets: list[set[int]] = []
         for fault_id in parent_fault_ids:
             rupture_id_sets.append(self.for_parent_fault_id(fault_id, join_prior=join_prior).chained_set)
 
@@ -281,8 +282,8 @@ class FilterRuptureIds(ChainableSetBase):
     def for_subsection_ids(
         self,
         fault_section_ids: Iterable[int],
-        join_type: Union[SetOperationEnum, str] = 'union',
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_type: SetOperationEnum | str = 'union',
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Find ruptures that occur on any of the given fault_section_ids.
 
@@ -300,7 +301,7 @@ class FilterRuptureIds(ChainableSetBase):
         if isinstance(join_type, str):
             join_type = SetOperationEnum[join_type.upper()]
 
-        rupture_id_sets: List[Set[int]] = []
+        rupture_id_sets: list[set[int]] = []
         for fault_section_id in fault_section_ids:
             rupture_id_sets.append(self._get_rupture_ids_for_subsection_ids([fault_section_id]))
         if join_type == SetOperationEnum.INTERSECTION:
@@ -313,9 +314,9 @@ class FilterRuptureIds(ChainableSetBase):
 
     def for_rupture_rate(
         self,
-        min_rate: Optional[float] = None,
-        max_rate: Optional[float] = None,
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        min_rate: float | None = None,
+        max_rate: float | None = None,
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Find ruptures that occur within given rates bounds.
 
@@ -341,9 +342,9 @@ class FilterRuptureIds(ChainableSetBase):
 
     def for_magnitude(
         self,
-        min_mag: Optional[float] = None,
-        max_mag: Optional[float] = None,
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        min_mag: float | None = None,
+        max_mag: float | None = None,
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Find ruptures that occur within given magnitude bounds.
 
@@ -366,8 +367,8 @@ class FilterRuptureIds(ChainableSetBase):
     def for_polygons(
         self,
         polygons: Iterable[shapely.geometry.Polygon],
-        join_type: Union[SetOperationEnum, str] = SetOperationEnum.UNION,
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_type: SetOperationEnum | str = SetOperationEnum.UNION,
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Find ruptures involving several polygon areas.
 
@@ -388,9 +389,9 @@ class FilterRuptureIds(ChainableSetBase):
             try:
                 join_type = SetOperationEnum[join_type.upper()]
             except KeyError:
-                raise ValueError(f'Unsupported set operation `{join_type}` for `join_type` argument.')
+                raise ValueError(f'Unsupported set operation `{join_type}` for `join_type` argument.') from None
 
-        rupture_id_sets: List[Set[int]] = []
+        rupture_id_sets: list[set[int]] = []
         for polygon in polygons:
             rupture_id_sets.append(self.for_polygon(polygon, join_prior=join_prior).chained_set)
 
@@ -409,7 +410,7 @@ class FilterRuptureIds(ChainableSetBase):
     def for_polygon(
         self,
         polygon: shapely.geometry.Polygon,
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Find ruptures that involve a single polygon area.
 

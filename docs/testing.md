@@ -19,8 +19,7 @@ quality tools.
 
 For code quality, the following tools are used:
 
-* **black** and **flake8** for linting
-* **isort** for file import tidying
+* **ruff** for linting, formatting and import sorting
 * **mypy** for static type checking
 
 
@@ -97,6 +96,7 @@ work is done you may wish to remove the following directories:
 
 * `.mypy_cache`
 * `.pytest_cache`
+* `.ruff_cache`
 * `.tox`
 
 Or all non-committed files and directories at once with:

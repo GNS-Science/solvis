@@ -15,7 +15,7 @@ import zipfile
 from collections import defaultdict
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List, Optional, Union, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import geopandas as gpd
 import pandas as pd
@@ -48,7 +48,7 @@ Inversion Solution archive file:
 
 
 def data_to_zip_direct(z, data, name):
-    log.debug('data_to_zip_direct %s' % name)
+    log.debug(f'data_to_zip_direct {name}')
     zinfo = zipfile.ZipInfo(name, time.localtime()[:6])
     zinfo.compress_type = zipfile.ZIP_DEFLATED
     z.writestr(zinfo, data)
@@ -85,13 +85,13 @@ class InversionSolutionFile:
 
     def __init__(self) -> None:
         """Initializes the InversionSolutionFile object."""
-        self._rates: Optional[pd.DataFrame] = None
-        self._ruptures: Optional[pd.DataFrame] = None
-        self._indices: Optional[pd.DataFrame] = None
-        self._section_target_slip_rates: Optional[pd.DataFrame] = None
-        self._average_slips: Optional[pd.DataFrame] = None
-        self._archive_path: Optional[Path] = None
-        self._archive: Optional[io.BytesIO] = None
+        self._rates: pd.DataFrame | None = None
+        self._ruptures: pd.DataFrame | None = None
+        self._indices: pd.DataFrame | None = None
+        self._section_target_slip_rates: pd.DataFrame | None = None
+        self._average_slips: pd.DataFrame | None = None
+        self._archive_path: Path | None = None
+        self._archive: io.BytesIO | None = None
 
     def _write_dataframes(self, zip_archive: zipfile.ZipFile, reindex: bool = False):
         """
@@ -110,7 +110,7 @@ class InversionSolutionFile:
         data_to_zip_direct(zip_archive, indices.to_csv(index=reindex), self.INDICES_PATH)
         data_to_zip_direct(zip_archive, slips.to_csv(index=reindex), self.AVG_SLIPS_PATH)
 
-    def to_archive(self, archive_path_or_buffer: Union[Path, str, io.BytesIO], base_archive_path=None, compat=False):
+    def to_archive(self, archive_path_or_buffer: Path | str | io.BytesIO, base_archive_path=None, compat=False):
         """Write the current solution file to a new zip archive.
 
         Optionally cloning data from a base archive.
@@ -130,15 +130,15 @@ class InversionSolutionFile:
         else:
             zin = zipfile.ZipFile(base_archive_path, 'r')
 
-        log.debug('create zipfile %s with method %s' % (archive_path_or_buffer, ZIP_METHOD))
+        log.debug(f'create zipfile {archive_path_or_buffer} with method {ZIP_METHOD}')
         zout = zipfile.ZipFile(archive_path_or_buffer, 'w', ZIP_METHOD)
 
-        log.debug('to_archive: skipping files: %s' % self.DATAFRAMES)
+        log.debug(f'to_archive: skipping files: {self.DATAFRAMES}')
         # this copies in memory, skipping the dataframe files we'll want to overwrite
         for item in zin.infolist():
             if item.filename in self.DATAFRAMES:
                 continue
-            log.debug("writing to zipfile: %s" % item.filename)
+            log.debug(f"writing to zipfile: {item.filename}")
             buffer = zin.read(item.filename)
             zout.writestr(item, buffer)
 
@@ -155,7 +155,7 @@ class InversionSolutionFile:
             self._archive_path = cast(Path, archive_path_or_buffer)
 
     @property
-    def archive_path(self) -> Optional[Path]:
+    def archive_path(self) -> Path | None:
         """
         Get the path to the current archive file.
 
@@ -177,7 +177,7 @@ class InversionSolutionFile:
         Returns:
             A `zipfile.ZipFile` object representing the open archive.
         """
-        log.debug('archive path: %s archive: %s ' % (self._archive_path, self._archive))
+        log.debug(f'archive path: {self._archive_path} archive: {self._archive} ')
         if self._archive is None:
             if self._archive_path is None:  # pragma: no cover  (this should never happen)
                 raise RuntimeError("archive_path cannot be None, unless we have an in-memory archive")
@@ -185,7 +185,7 @@ class InversionSolutionFile:
                 tic = time.perf_counter()
                 self._archive = io.BytesIO(open(self._archive_path, 'rb').read())
                 toc = time.perf_counter()
-                log.debug('archive time to open zipfile %s %2.3f seconds' % (self._archive_path, toc - tic))
+                log.debug(f'archive time to open zipfile {self._archive_path} {toc - tic:2.3f} seconds')
 
         return zipfile.ZipFile(self._archive)
 
@@ -200,16 +200,16 @@ class InversionSolutionFile:
         Returns:
             The loaded dataframe.
         """
-        log.debug('_dataframe_from_csv( %s, %s )' % (path, dtype))
+        log.debug(f'_dataframe_from_csv( {path}, {dtype} )')
 
         tic = time.perf_counter()
         data = self.archive.open(path)
         toc = time.perf_counter()
-        log.debug('dataframe_from_csv() time to open datafile %s %2.3f seconds' % (path, toc - tic))
+        log.debug(f'dataframe_from_csv() time to open datafile {path} {toc - tic:2.3f} seconds')
         tic = time.perf_counter()
         df0 = pd.read_csv(data, dtype=dtype)
         toc = time.perf_counter()
-        log.debug('dataframe_from_csv() time to load dataframe %s %2.3f seconds' % (path, toc - tic))
+        log.debug(f'dataframe_from_csv() time to load dataframe {path} {toc - tic:2.3f} seconds')
         return df0
 
     @property
@@ -236,7 +236,7 @@ class InversionSolutionFile:
 
     @property
     @cache
-    def logic_tree_branch(self) -> List[Any]:
+    def logic_tree_branch(self) -> list[Any]:
         """
         Get the logic tree branches from the archive.
 

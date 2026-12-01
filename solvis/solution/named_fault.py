@@ -5,7 +5,7 @@ for NSHM_V1.* the Crustal Rupture Sets all use the same Fault Model (form the NZ
 
 import csv
 from functools import lru_cache
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
@@ -20,7 +20,7 @@ CFM_1_0A_DOM_SANSTVZ_MAP = 'resources/named_faults/cfm_1_0A_no_tvz.xml.FaultsByN
 @lru_cache
 def named_fault_table() -> pd.DataFrame:
     """Build a dataframe from the resoource file."""
-    csv_rows = csv.reader(open(CFM_1_0A_DOM_SANSTVZ_MAP, mode='r', encoding='utf-8-sig'), delimiter='\t')
+    csv_rows = csv.reader(open(CFM_1_0A_DOM_SANSTVZ_MAP, encoding='utf-8-sig'), delimiter='\t')
 
     def reform(row):
         return (row[0], [int(x) for x in row[1:]])
@@ -35,7 +35,7 @@ def named_fault_for_parent_ids_table():
 
 
 @lru_cache
-def get_named_fault_for_parent(parent_fault_id: int) -> Optional[str]:
+def get_named_fault_for_parent(parent_fault_id: int) -> str | None:
     """Get a named fault name, given a parent_fault_id.
 
     Args:

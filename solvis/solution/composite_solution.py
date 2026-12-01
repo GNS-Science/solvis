@@ -7,8 +7,8 @@ Classes:
 import io
 import logging
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Dict, Iterable, Optional, Union
 
 import geopandas as gpd
 import pandas as pd
@@ -34,9 +34,9 @@ class CompositeSolution:
         to_archive:
     """
 
-    _solutions: Dict[str, FaultSystemSolution]
+    _solutions: dict[str, FaultSystemSolution]
     _source_logic_tree: 'logic_tree.SourceLogicTree'
-    _archive_path: Optional[Path] = None
+    _archive_path: Path | None = None
 
     def __init__(self, source_logic_tree: 'logic_tree.SourceLogicTree'):
         """Instantiate a new instance.
@@ -71,7 +71,7 @@ class CompositeSolution:
         return gpd.GeoDataFrame(all_surfaces_df)
 
     @property
-    def archive_path(self) -> Union[Path, None]:
+    def archive_path(self) -> Path | None:
         """Get the path of the instance."""
         return self._archive_path
 
@@ -141,7 +141,7 @@ class CompositeSolution:
         all_df = pd.concat(all, ignore_index=True)
         return all_df
 
-    def to_archive(self, archive_path: Union[Path, str]):
+    def to_archive(self, archive_path: Path | str):
         """Serialize a CompositeSolution instance to a zip archive.
 
         Args:

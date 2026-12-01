@@ -101,6 +101,7 @@ def test_scale_rupture_rates_for_no_rupture_ids(puysegur_small_fixture):
     new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=[])
 
     # so nothing is scaled
-    assert (new_sol.solution_file.rupture_rates["Annual Rate"]).sum() == sol.solution_file.rupture_rates[
-        "Annual Rate"
-    ].sum()
+    assert (
+        (new_sol.solution_file.rupture_rates["Annual Rate"]).sum()
+        == sol.solution_file.rupture_rates["Annual Rate"].sum()
+    )

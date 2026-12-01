@@ -54,10 +54,10 @@ def test_named_fault_participation_rate_vs_section_rates(
 
     section_rates = SolutionParticipation(solution).section_participation_rates(sids)
 
-    assert (
-        sum(section_rates.participation_rate) >= expected_rate
-    ), "sum(section rates) should not be less than parent rate"
+    assert sum(section_rates.participation_rate) >= expected_rate, (
+        "sum(section rates) should not be less than parent rate"
+    )
     assert max(section_rates.participation_rate) <= expected_rate, "max(section rates) should not exceed parent rate"
-    assert (
-        sum(section_rates.participation_rate) / len(section_rates.participation_rate) <= expected_rate
-    ), "mean(section rates) should not exceed parent rate"
+    assert sum(section_rates.participation_rate) / len(section_rates.participation_rate) <= expected_rate, (
+        "mean(section rates) should not exceed parent rate"
+    )

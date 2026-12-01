@@ -25,7 +25,8 @@ Examples:
     ```
 """
 
-from typing import TYPE_CHECKING, Iterable, Iterator, List, NamedTuple, Set, Union
+from collections.abc import Iterable, Iterator
+from typing import TYPE_CHECKING, NamedTuple
 
 import shapely.geometry
 
@@ -50,7 +51,8 @@ def parent_fault_name_id_mapping(
     """For each unique parent_fault_id yield a ParentFaultMapping object.
 
     Args:
-        parent_fault_ids: A list of `parent_fault_is`.
+        solution: The solution containing the fault sections.
+        parent_fault_ids: A list of `parent_fault_ids`.
 
     Yields:
         A mapping object.
@@ -63,10 +65,11 @@ def parent_fault_name_id_mapping(
         yield ParentFaultMapping(parent_id, unique_names[idx])
 
 
-def valid_parent_fault_names(solution, validate_names: Iterable[str]) -> Set[str]:
+def valid_parent_fault_names(solution, validate_names: Iterable[str]) -> set[str]:
     """Check that parent_fault_names are valid for the given solution.
 
     Args:
+        solution: The solution to validate against.
         validate_names: A list of `parent_fault_names` to check.
 
     Returns:
@@ -115,7 +118,7 @@ class FilterParentFaultIds(ChainableSetBase):
         result = set(self._solution.solution_file.fault_sections['ParentID'].tolist())
         return self.new_chainable_set(result, self._solution)
 
-    def tolist(self) -> List[int]:
+    def tolist(self) -> list[int]:
         """
         Returns the filtered parent fault ids as a list of integers.
 
@@ -125,12 +128,12 @@ class FilterParentFaultIds(ChainableSetBase):
         return list(self)
 
     def for_named_fault_names(
-        self, named_fault_names: Iterable[str], join_prior: Union[SetOperationEnum, str] = 'intersection'
+        self, named_fault_names: Iterable[str], join_prior: SetOperationEnum | str = 'intersection'
     ) -> ChainableSetBase:
         """Find parent fault ids for the given parent fault names.
 
         Args:
-            named_fault_name: one or more valid named fault names.
+            named_fault_names: one or more valid named fault names.
             join_prior: How to join this methods' result with the prior chain (if any) (default = 'intersection').
 
         Returns:
@@ -145,7 +148,7 @@ class FilterParentFaultIds(ChainableSetBase):
         return self.new_chainable_set(set(pids), self._solution, join_prior=join_prior)
 
     def for_parent_fault_names(
-        self, parent_fault_names: Iterable[str], join_prior: Union[SetOperationEnum, str] = 'intersection'
+        self, parent_fault_names: Iterable[str], join_prior: SetOperationEnum | str = 'intersection'
     ) -> ChainableSetBase:
         """Find parent fault ids for the given parent_fault names.
 
@@ -167,7 +170,7 @@ class FilterParentFaultIds(ChainableSetBase):
         return self.new_chainable_set(result, self._solution, join_prior=join_prior)
 
     def for_subsection_ids(
-        self, fault_section_ids: Iterable[int], join_prior: Union[SetOperationEnum, str] = 'intersection'
+        self, fault_section_ids: Iterable[int], join_prior: SetOperationEnum | str = 'intersection'
     ) -> ChainableSetBase:
         """Find parent fault ids that contain any of the given fault_section_ids.
 
@@ -187,7 +190,7 @@ class FilterParentFaultIds(ChainableSetBase):
         raise NotImplementedError()
 
     def for_rupture_ids(
-        self, rupture_ids: Iterable[int], join_prior: Union[SetOperationEnum, str] = 'intersection'
+        self, rupture_ids: Iterable[int], join_prior: SetOperationEnum | str = 'intersection'
     ) -> ChainableSetBase:
         """Find parent_fault_ids for the given rupture_ids.
 
