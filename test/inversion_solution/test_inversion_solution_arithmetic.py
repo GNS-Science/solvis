@@ -1,12 +1,14 @@
 """Tests for rate arithmetic on InversionSolution (issue #86)."""
 
 import operator
+import pathlib
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from solvis import InversionSolution
+from solvis.solution.inversion_solution import BranchInversionSolution
 
 
 def rates_by_id(sol: InversionSolution) -> pd.Series:
@@ -154,3 +156,103 @@ def test_series_on_left_defers_to_solution(puysegur_small_fixture):
     pd.testing.assert_series_equal(rates_by_id(left), rates_by_id(sol * factor))
     with pytest.raises(TypeError):
         factor / sol
+
+
+# ---------------------------------------------------------------------------
+# Task 3: InversionSolution operands
+# ---------------------------------------------------------------------------
+
+FIXTURES = pathlib.Path(__file__).parent.parent / "fixtures"
+
+
+def with_modified_tables(sol: InversionSolution, ruptures: pd.DataFrame, rates: pd.DataFrame) -> InversionSolution:
+    new = InversionSolution()
+    new.solution_file.set_props(
+        rates=rates,
+        ruptures=ruptures,
+        indices=sol.solution_file.indices.copy(),
+        fault_sections=sol.solution_file.fault_sections.copy(),
+        average_slips=sol.solution_file.average_slips.copy(),
+    )
+    new.solution_file._archive_path = sol.solution_file.archive_path
+    return new
+
+
+def test_add_two_solutions(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    np.testing.assert_allclose(rates_by_id(sol + sol), rates_by_id(sol * 2), rtol=1e-6)
+
+
+def test_mean_of_three(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    mean = (sol + sol * 2 + sol * 3) / 3
+    assert type(mean) is InversionSolution
+    np.testing.assert_allclose(rates_by_id(mean), rates_by_id(sol * 2), rtol=1e-6)
+
+
+def test_sub_solutions(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    np.testing.assert_allclose(rates_by_id(sol * 3 - sol), rates_by_id(sol * 2), rtol=1e-6)
+
+
+def test_mul_and_div_solutions(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    np.testing.assert_allclose(rates_by_id(sol * sol), rates_by_id(sol) ** 2, rtol=1e-5)
+    nonzero = sol + 0.001  # fixture has zero rates; 0/0 would (correctly) raise
+    np.testing.assert_allclose(rates_by_id((nonzero * 4) / (nonzero * 2)), 2.0, rtol=1e-6)
+
+
+def test_add_same_archive_loaded_twice():
+    path = FIXTURES / "PuysegurSmallSolution_compat.zip"
+    a = InversionSolution.from_archive(path)
+    b = InversionSolution.from_archive(path)
+    np.testing.assert_allclose(rates_by_id(a + b), rates_by_id(a) * 2, rtol=1e-6)
+
+
+def test_compat_plus_non_compat():
+    a = InversionSolution.from_archive(FIXTURES / "CrustalSmallSolution_compat.zip")
+    b = InversionSolution.from_archive(FIXTURES / "CrustalSmallSolution_non_compat.zip")
+    expected = rates_by_id(a) + rates_by_id(b).reindex(rates_by_id(a).index)
+    np.testing.assert_allclose(rates_by_id(a + b), expected, rtol=1e-6)
+
+
+def test_ruptures_check_ignores_row_order(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    ruptures = sol.solution_file.ruptures.sample(frac=1, random_state=1).reset_index(drop=True)
+    rates = sol.solution_file.rupture_rates.sample(frac=1, random_state=2).reset_index(drop=True)
+    other = with_modified_tables(sol, ruptures, rates)
+    np.testing.assert_allclose(rates_by_id(sol + other), rates_by_id(sol) * 2, rtol=1e-6)
+
+
+def test_different_rupture_ids_raises(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    ids = sol.solution_file.rupture_rates["Rupture Index"].tolist()
+    filtered = InversionSolution.filter_solution(sol, ids[:5])
+    with pytest.raises(ValueError, match="rupture ids"):
+        sol + filtered
+    with pytest.raises(ValueError, match="rupture ids"):
+        filtered + sol
+
+
+def test_different_ruptures_same_ids_raises(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    ruptures = sol.solution_file.ruptures.copy()
+    ruptures.loc[ruptures.index[0], "Magnitude"] = ruptures["Magnitude"].iloc[0] + 0.1
+    other = with_modified_tables(sol, ruptures, sol.solution_file.rupture_rates.copy())
+    with pytest.raises(ValueError, match="ruptures"):
+        sol + other
+
+
+def test_branch_solution_operands_return_plain(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    b1 = BranchInversionSolution.new_branch_solution(sol, None, "PUY", "RS1")  # type: ignore[arg-type]
+    b2 = BranchInversionSolution.new_branch_solution(sol, None, "PUY", "RS1")  # type: ignore[arg-type]
+    assert type(b1 + b2) is InversionSolution
+    assert type(b1 * 0.5) is InversionSolution
+
+
+def test_left_archive_path_kept(puysegur_small_fixture):
+    a = InversionSolution.from_archive(FIXTURES / "CrustalSmallSolution_compat.zip")
+    b = InversionSolution.from_archive(FIXTURES / "CrustalSmallSolution_non_compat.zip")
+    assert (a + b).solution_file.archive_path == a.solution_file.archive_path
+    assert (b + a).solution_file.archive_path == b.solution_file.archive_path

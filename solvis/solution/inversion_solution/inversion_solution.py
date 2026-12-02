@@ -246,6 +246,32 @@ class InversionSolution:
             )
         return other.reindex(ids).astype(float)
 
+    def _check_compatible(self, other: 'InversionSolution') -> None:
+        """Check that another solution has the same ruptures as this one.
+
+        Compares the rupture id sets, then the rupture property tables (independent of row order).
+
+        Args:
+            other: the other solution.
+
+        Raises:
+            ValueError: if the rupture ids or rupture property tables differ.
+        """
+        ids = set(self._rates_by_id().index)
+        other_ids = set(other._rates_by_id().index)
+        if ids != other_ids:
+            raise ValueError(
+                f"Solutions have different rupture ids ({len(ids - other_ids)} only in left operand, "
+                f"{len(other_ids - ids)} only in right operand)."
+            )
+
+        def normalised(ruptures: pd.DataFrame) -> pd.DataFrame:
+            df = ruptures.set_index("Rupture Index").sort_index()
+            return df[sorted(df.columns)]
+
+        if not normalised(self.solution_file.ruptures).equals(normalised(other.solution_file.ruptures)):
+            raise ValueError("Solutions have the same rupture ids but different ruptures (rupture properties differ).")
+
     def _rate_operation(self, other: object, op: Callable[[Any, Any], Any], reflected: bool = False) -> Any:
         """Apply an arithmetic operation to the rupture rates.
 
@@ -263,6 +289,9 @@ class InversionSolution:
             operand = float(other)
         elif isinstance(other, pd.Series):
             operand = self._aligned_series(other)
+        elif isinstance(other, InversionSolution):
+            self._check_compatible(other)
+            operand = self._aligned_series(other._rates_by_id())
         else:
             return NotImplemented
         result = op(operand, rates) if reflected else op(rates, operand)
