@@ -184,6 +184,8 @@ class InversionSolution:
     __array_ufunc__ = None
     # Make pandas defer to our reflected operators (e.g. `series * solution`); DataFrame uses 4000.
     __pandas_priority__ = 5000
+    # Subclasses whose rates are not a single `Annual Rate` column (e.g. FaultSystemSolution) set this False.
+    _supports_rate_arithmetic = True
 
     def _rates_by_id(self) -> pd.Series:
         """Get the `Annual Rate` values indexed by `Rupture Index`, in the solution's row order."""
@@ -283,6 +285,10 @@ class InversionSolution:
         Returns:
             A new `InversionSolution`, or `NotImplemented` for unsupported operand types.
         """
+        for solution in (self, other):
+            if isinstance(solution, InversionSolution) and not solution._supports_rate_arithmetic:
+                raise TypeError(f"Rate arithmetic is not supported on {type(solution).__name__}")
+
         rates = self._rates_by_id()
         operand: Any
         if isinstance(other, numbers.Real) and not isinstance(other, bool):

@@ -256,3 +256,32 @@ def test_left_archive_path_kept(puysegur_small_fixture):
     b = InversionSolution.from_archive(FIXTURES / "CrustalSmallSolution_non_compat.zip")
     assert (a + b).solution_file.archive_path == a.solution_file.archive_path
     assert (b + a).solution_file.archive_path == b.solution_file.archive_path
+
+
+# ---------------------------------------------------------------------------
+# Task 4: FaultSystemSolution blocks rate arithmetic
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        lambda s: s + 1,
+        lambda s: s - 0,
+        lambda s: s * 2,
+        lambda s: s / 2,
+        lambda s: 2 * s,
+        lambda s: 1 + s,
+        lambda s: s + s,
+    ],
+)
+def test_fss_arithmetic_blocked(puysegur_small_fss_fixture, expr):
+    with pytest.raises(TypeError, match="not supported on FaultSystemSolution"):
+        expr(puysegur_small_fss_fixture)
+
+
+def test_inversion_solution_with_fss_operand_blocked(puysegur_small_fixture, puysegur_small_fss_fixture):
+    with pytest.raises(TypeError, match="not supported on FaultSystemSolution"):
+        puysegur_small_fixture + puysegur_small_fss_fixture
+    with pytest.raises(TypeError, match="not supported on FaultSystemSolution"):
+        puysegur_small_fixture - puysegur_small_fss_fixture
