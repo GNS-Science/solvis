@@ -18,11 +18,16 @@ Examples:
 
 import io
 import logging
+import numbers
+import operator
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 
 import geopandas as gpd
+import numpy as np
+import pandas as pd
 
 from ..solution_surfaces_builder import SolutionSurfacesBuilder
 from ..typing import ModelLogicTreeBranch
@@ -174,6 +179,84 @@ class InversionSolution:
         # TODO:  there should be a new in-memory archive ??
         new_solution.solution_file._archive_path = solution.solution_file.archive_path
         return new_solution
+
+    # Make numpy defer to our operators instead of broadcasting over the solution as an object.
+    __array_ufunc__ = None
+
+    def _rates_by_id(self) -> pd.Series:
+        """Get the `Annual Rate` values indexed by `Rupture Index`, in the solution's row order."""
+        rr = self.solution_file.rupture_rates
+        return pd.Series(rr["Annual Rate"].to_numpy(dtype=float), index=rr["Rupture Index"].to_numpy())
+
+    def _with_rates(self, rates: pd.Series) -> 'InversionSolution':
+        """Build a new solution, a copy of this one with `Annual Rate` replaced.
+
+        Args:
+            rates: new rate values indexed by `Rupture Index`.
+
+        Returns:
+            A new `InversionSolution` instance.
+
+        Raises:
+            ValueError: if any new rate is negative, infinite or NaN.
+        """
+        values = rates.to_numpy(dtype=float)
+        if not np.all(np.isfinite(values)):
+            raise ValueError("Rate arithmetic produced infinite or NaN rupture rates.")
+        if np.any(values < 0):
+            raise ValueError("Rate arithmetic produced negative rupture rates.")
+
+        rr = self.solution_file.rupture_rates.copy()
+        rr['Annual Rate'] = rr['Rupture Index'].map(rates).astype(rr['Annual Rate'].dtype)
+
+        new_solution = InversionSolution()
+        new_solution.solution_file.set_props(
+            rates=rr,
+            ruptures=self.solution_file.ruptures.copy(),
+            indices=self.solution_file.indices.copy(),
+            fault_sections=self.solution_file.fault_sections.copy(),
+            average_slips=self.solution_file.average_slips.copy(),
+        )
+        new_solution.solution_file._archive_path = self.solution_file.archive_path
+        return new_solution
+
+    def _rate_operation(self, other: object, op: Callable[[Any, Any], Any], reflected: bool = False) -> Any:
+        """Apply an arithmetic operation to the rupture rates.
+
+        Args:
+            other: the other operand.
+            op: a binary function from the `operator` module.
+            reflected: if True, `other` is the left operand.
+
+        Returns:
+            A new `InversionSolution`, or `NotImplemented` for unsupported operand types.
+        """
+        rates = self._rates_by_id()
+        operand: Any
+        if isinstance(other, numbers.Real) and not isinstance(other, bool):
+            operand = float(other)
+        else:
+            return NotImplemented
+        result = op(operand, rates) if reflected else op(rates, operand)
+        return self._with_rates(result)
+
+    def __add__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.add)
+
+    def __radd__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.add, reflected=True)
+
+    def __sub__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.sub)
+
+    def __mul__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.mul)
+
+    def __rmul__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.mul, reflected=True)
+
+    def __truediv__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.truediv)
 
     @staticmethod
     def scale_rupture_rates(
