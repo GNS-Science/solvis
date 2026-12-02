@@ -79,3 +79,78 @@ def test_result_round_trips_to_archive(puysegur_small_fixture, tmp_path):
     new.to_archive(str(path), base_archive_path=sol.solution_file.archive_path)
     reloaded = InversionSolution.from_archive(path)
     np.testing.assert_allclose(rates_by_id(reloaded), rates_by_id(sol) * 0.5, rtol=1e-6)
+
+
+# ---------------------------------------------------------------------------
+# Task 2: pd.Series operands indexed by rupture id
+# ---------------------------------------------------------------------------
+
+
+def magnitude_factor(sol: InversionSolution, below: float = 8.0, scale: float = 0.5) -> pd.Series:
+    mags = sol.solution_file.ruptures.set_index("Rupture Index")["Magnitude"]
+    return pd.Series(np.where(mags < below, scale, 1.0), index=mags.index)
+
+
+def test_series_mul_below_magnitude(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    median_mag = sol.solution_file.ruptures["Magnitude"].median()
+    factor = magnitude_factor(sol, below=median_mag, scale=0.5)
+    assert (factor == 0.5).any() and (factor == 1.0).any(), "threshold should split the ruptures"
+    new = sol * factor
+    expected = rates_by_id(sol) * factor.reindex(rates_by_id(sol).index)
+    np.testing.assert_allclose(rates_by_id(new), expected, rtol=1e-6)
+
+
+def test_series_order_independent(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    factor = magnitude_factor(sol)
+    shuffled = factor.sample(frac=1, random_state=42)
+    assert not shuffled.index.equals(factor.index)
+    pd.testing.assert_series_equal(rates_by_id(sol * shuffled), rates_by_id(sol * factor))
+
+
+def test_series_add(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    ids = rates_by_id(sol).index
+    new = sol + pd.Series(0.001, index=ids)
+    np.testing.assert_allclose(rates_by_id(new), rates_by_id(sol) + 0.001, rtol=1e-6)
+
+
+def test_series_missing_id_raises(puysegur_small_fixture):
+    factor = magnitude_factor(puysegur_small_fixture)
+    with pytest.raises(ValueError, match="rupture"):
+        puysegur_small_fixture * factor.iloc[1:]
+
+
+def test_series_extra_id_raises(puysegur_small_fixture):
+    factor = magnitude_factor(puysegur_small_fixture)
+    extra = pd.concat([factor, pd.Series([1.0], index=[factor.index.max() + 1])])
+    with pytest.raises(ValueError, match="rupture"):
+        puysegur_small_fixture * extra
+
+
+def test_series_duplicate_id_raises(puysegur_small_fixture):
+    factor = magnitude_factor(puysegur_small_fixture)
+    dup = pd.concat([factor, factor.iloc[:1]])
+    with pytest.raises(ValueError, match="rupture"):
+        puysegur_small_fixture * dup
+
+
+def test_series_on_gapped_ids(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    ids = sol.solution_file.rupture_rates["Rupture Index"].tolist()
+    filtered = InversionSolution.filter_solution(sol, ids[::2])
+    kept = rates_by_id(filtered).index
+    factor = pd.Series(np.arange(1, len(kept) + 1, dtype=float), index=kept)
+    new = filtered * factor
+    np.testing.assert_allclose(rates_by_id(new), rates_by_id(filtered) * factor.reindex(kept), rtol=1e-6)
+
+
+def test_series_on_left_defers_to_solution(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    factor = magnitude_factor(sol)
+    left = factor * sol
+    assert type(left) is InversionSolution
+    pd.testing.assert_series_equal(rates_by_id(left), rates_by_id(sol * factor))
+    with pytest.raises(TypeError):
+        factor / sol

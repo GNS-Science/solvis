@@ -182,6 +182,8 @@ class InversionSolution:
 
     # Make numpy defer to our operators instead of broadcasting over the solution as an object.
     __array_ufunc__ = None
+    # Make pandas defer to our reflected operators (e.g. `series * solution`); DataFrame uses 4000.
+    __pandas_priority__ = 5000
 
     def _rates_by_id(self) -> pd.Series:
         """Get the `Annual Rate` values indexed by `Rupture Index`, in the solution's row order."""
@@ -220,6 +222,30 @@ class InversionSolution:
         new_solution.solution_file._archive_path = self.solution_file.archive_path
         return new_solution
 
+    def _aligned_series(self, other: pd.Series) -> pd.Series:
+        """Align a rupture-indexed series to this solution's rupture order.
+
+        Args:
+            other: values indexed by `Rupture Index`.
+
+        Returns:
+            The series reindexed to match this solution's row order.
+
+        Raises:
+            ValueError: if the index has duplicates, or its rupture ids differ from this solution's.
+        """
+        ids = self._rates_by_id().index
+        if not other.index.is_unique:
+            raise ValueError("Series operand has duplicate rupture ids in its index.")
+        if set(other.index) != set(ids):
+            missing = len(set(ids) - set(other.index))
+            extra = len(set(other.index) - set(ids))
+            raise ValueError(
+                f"Series operand index must match the solution's rupture ids exactly "
+                f"({missing} missing, {extra} extra)."
+            )
+        return other.reindex(ids).astype(float)
+
     def _rate_operation(self, other: object, op: Callable[[Any, Any], Any], reflected: bool = False) -> Any:
         """Apply an arithmetic operation to the rupture rates.
 
@@ -235,6 +261,8 @@ class InversionSolution:
         operand: Any
         if isinstance(other, numbers.Real) and not isinstance(other, bool):
             operand = float(other)
+        elif isinstance(other, pd.Series):
+            operand = self._aligned_series(other)
         else:
             return NotImplemented
         result = op(operand, rates) if reflected else op(rates, operand)
