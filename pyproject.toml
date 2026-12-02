@@ -42,11 +42,7 @@ doc = [
     "mkdocstrings-python>=2.0.10,<3.0.0",
 ]
 dev = [
-    "black>=24.10.0",
-    "flake8>=7.1.1",
-    "flake8-docstrings>=1.7.0",
     "ipython>=8.11.0",
-    "isort>=5.13.2",
     "matplotlib>=3.6.3",
     "mypy>=1.18.2",
     "pandas-stubs==3.1.0.261029.*",
@@ -54,6 +50,7 @@ dev = [
     "pytest-cov>=2.12.0",
     "pytest-xdist>=3.5.0",
     "pyvista>=0.44.1",
+    "ruff>=0.14.0",
     "tox>=4.4.4",
 ]
 scripts = [
@@ -83,34 +80,38 @@ include = ["solvis", "test"]
 exclude-newer = "1 week"
 exclude-newer-package = {"nzshm-common" = false, "nzshm-model" = false, "nshm-toshi-client" = false, "solvis" = false}
 
-
-[tool.black]
+[tool.ruff]
 line-length = 120
-skip-string-normalization = true
-target-version = ['py312', 'py313', 'py314']
-include = '\.pyi?$'
-exclude = '''
-/(
-    \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | _build
-  | buck-out
-  | build
-  | dist
-)/
-'''
+extend-exclude = ["demo", "docs"]
 
-[tool.isort]
-multi_line_output = 3
-include_trailing_comma = true
-force_grid_wrap = 0
-use_parentheses = true
-ensure_newline_before_comments = true
-line_length = 120
-skip_gitignore = true
-# you can skip files as below
-#skip_glob = docs/conf.py
+[tool.ruff.lint]
+select = [
+    "B",   # flake8-bugbear
+    "C90", # mccabe
+    "D",   # pydocstyle
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "W",   # pycodestyle warnings
+]
+ignore = [
+    "B019", # lru_cache on methods: existing, deliberate caching of solution dataframes
+    "D212",
+    "E203",
+    "E266",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 18
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"solvis/**/*.py" = ["D102", "D103", "D105", "D106", "D107"]
+"test/**/*.py" = ["D", "E721"]
+
+[tool.ruff.format]
+quote-style = "preserve"

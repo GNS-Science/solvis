@@ -18,8 +18,9 @@ Examples:
 import io
 import logging
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING, Iterable, Optional, Union, cast
+from typing import TYPE_CHECKING, cast
 
 # import geopandas as gpd
 import nzshm_model as nm
@@ -48,7 +49,7 @@ class FaultSystemSolution(InversionSolution):
     are  affected by the aggregation.
     """
 
-    def __init__(self, solution_file: Optional[FaultSystemSolutionFile] = None):
+    def __init__(self, solution_file: FaultSystemSolutionFile | None = None):
         self._solution_file: FaultSystemSolutionFile = solution_file or FaultSystemSolutionFile()
         self._model: FaultSystemSolutionModel = FaultSystemSolutionModel(self._solution_file)
 
@@ -65,7 +66,7 @@ class FaultSystemSolution(InversionSolution):
         return self._model
 
     @staticmethod
-    def from_archive(instance_or_path: Union[Path, str, io.BytesIO]) -> 'FaultSystemSolution':
+    def from_archive(instance_or_path: Path | str | io.BytesIO) -> 'FaultSystemSolution':
         new_solution_file = FaultSystemSolutionFile()
 
         # TODO: sort out this weirdness
@@ -80,7 +81,7 @@ class FaultSystemSolution(InversionSolution):
             assert zipfile.Path(instance_or_path, at='composite_rates.csv').exists()
             assert zipfile.Path(instance_or_path, at='aggregate_rates.csv').exists()
             new_solution_file._archive_path = Path(instance_or_path)
-            log.debug("from_archive %s " % instance_or_path)
+            log.debug(f"from_archive {instance_or_path} ")
         return FaultSystemSolution(new_solution_file)
 
     @staticmethod

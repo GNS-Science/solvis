@@ -1,11 +1,11 @@
-class TestSolvisCrustal(object):
+class TestSolvisCrustal:
     def test_crustal_parent_fault_names(self, crustal_solution_fixture):
         names = crustal_solution_fixture.model.parent_fault_names
         assert names[0] == 'Alpine Jacksons to Kaniere'
         assert names[-1] == "Vernon 4"
 
 
-class TestSolvisSubductionInversionSolution(object):
+class TestSolvisSubductionInversionSolution:
     def test_puy_parent_fault_names(self, puysegur_small_fss_fixture):
         names = puysegur_small_fss_fixture.model.parent_fault_names
         assert names[0] == 'Puysegur, 30km, 50% coupling'

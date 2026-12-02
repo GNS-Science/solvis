@@ -25,7 +25,7 @@ def test_from_puy_branch_solutions(puy_branch_solutions):
     assert composite.fault_sections_with_rupture_rates.shape == (148394, FSR_COLUMNS_A)
 
 
-class TestSmallCrustal(object):
+class TestSmallCrustal:
     def test_rates_shape(self, crustal_small_fss_fixture):
         rates = crustal_small_fss_fixture.solution_file.rupture_rates
         assert rates.shape == (5, RATE_COLUMNS_A)  # no 0 rates
@@ -107,7 +107,7 @@ class TestSmallCrustal(object):
 #         assert puysegur_fixture.fault_sections_with_rupture_rates.shape == (148394, FSR_COLUMNS_A)
 
 
-class TestSmallDataFrames(object):
+class TestSmallDataFrames:
     def test_rates_shape(self, puysegur_small_fss_fixture):
         sol = puysegur_small_fss_fixture
         assert sol.solution_file.rupture_rates.shape == (7, RATE_COLUMNS_A)  # no 0 rates
@@ -159,7 +159,7 @@ class TestSmallDataFrames(object):
         assert puysegur_small_fss_fixture.model.fault_sections_with_rupture_rates.shape == (83, FSR_COLUMNS_A)
 
 
-class TestPuysegurSmallSurfaces(object):
+class TestPuysegurSmallSurfaces:
     def test_rupture_surface(self, puysegur_small_fss_fixture):
         surface = puysegur_small_fss_fixture.rupture_surface(3)
         print(surface.info())
@@ -178,7 +178,7 @@ class TestPuysegurSmallSurfaces(object):
 
 
 @pytest.mark.slow
-class TestHikurangi(object):
+class TestHikurangi:
     def test_fault_sections_with_rupture_rates_shape(self, hikurangi_fixture):
         assert hikurangi_fixture.model.fault_sections_with_rupture_rates.shape == (42403, FSR_COLUMNS_B)
 
@@ -201,7 +201,7 @@ class TestHikurangi(object):
 
 
 @pytest.mark.slow
-class TestSmallHikurangi(object):
+class TestSmallHikurangi:
     @pytest.mark.TODO_check_values
     def test_fault_sections_with_rupture_rates_shape(self, hikurangi_small_fss_fixture):
         print(hikurangi_small_fss_fixture.model.fault_sections_with_rupture_rates)

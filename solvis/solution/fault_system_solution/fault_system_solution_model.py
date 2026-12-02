@@ -6,7 +6,7 @@ from the raw dataframes available via the `InversionSolutionFile` class.
 """
 
 import logging
-from typing import TYPE_CHECKING, Optional, cast
+from typing import TYPE_CHECKING, cast
 
 from pandera.typing import DataFrame
 
@@ -29,7 +29,7 @@ class FaultSystemSolutionModel(InversionSolutionModel):
     """For analysis of FaultSystemSolutions."""
 
     def __init__(self, solution_file: FaultSystemSolutionFile) -> None:
-        self._fast_indices: Optional[pd.DataFrame] = None
+        self._fast_indices: pd.DataFrame | None = None
         self._solution_file: FaultSystemSolutionFile = solution_file
         super().__init__(solution_file)
 

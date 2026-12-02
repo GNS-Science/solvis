@@ -7,7 +7,7 @@ See notes about FaultSystemSolution and OpenSHA InversionSolution archive format
 import logging
 import zipfile
 from functools import cache
-from typing import TYPE_CHECKING, Optional, cast
+from typing import TYPE_CHECKING, cast
 
 import geopandas as gpd
 import pandas as pd
@@ -42,9 +42,9 @@ Inversion Solution archive file:
 class FaultSystemSolutionFile(InversionSolutionFile):
     """Class to handle the solution modular archive file form."""
 
-    _composite_rates: Optional[pd.DataFrame] = None
-    _aggregate_rates: Optional[pd.DataFrame] = None
-    _fast_indices: Optional[pd.DataFrame] = None
+    _composite_rates: pd.DataFrame | None = None
+    _aggregate_rates: pd.DataFrame | None = None
+    _fast_indices: pd.DataFrame | None = None
 
     COMPOSITE_RATES_PATH = 'composite_rates.csv'
     AGGREGATE_RATES_PATH = 'aggregate_rates.csv'
@@ -70,7 +70,7 @@ class FaultSystemSolutionFile(InversionSolutionFile):
         Args:
             self (FaultSystemSolutionFile): The instance to initialize.
         """
-        self._rates: Optional[pd.DataFrame] = None
+        self._rates: pd.DataFrame | None = None
         super().__init__()
 
     def set_props(
@@ -122,7 +122,7 @@ class FaultSystemSolutionFile(InversionSolutionFile):
 
     def to_archive(self, archive_path, base_archive_path, compat=False):
         """Writes the current solution to a new zip archive, cloning data from a base archive."""
-        log.debug("%s to_archive %s" % (type(self), archive_path))
+        log.debug(f"{type(self)} to_archive {archive_path}")
         super().to_archive(archive_path, base_archive_path, compat=False)
 
     @property

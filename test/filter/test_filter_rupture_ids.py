@@ -125,7 +125,8 @@ def test_ruptures_for_polygons_join_iterable(crustal_solution_fixture, filter_ru
 
     # difference
     assert filter_rupture_ids.for_polygons(
-        [polyA, polyB], join_type='difference'  # SetOperationEnum.DIFFERENCE'
+        [polyA, polyB],
+        join_type='difference',  # SetOperationEnum.DIFFERENCE'
     ) == ridsA.difference(ridsB)
 
 
@@ -276,7 +277,8 @@ def test_filter_chaining_join_chain(crustal_solution_fixture, drop_zero_rates):
     assert n1.intersection(n0) == chained_intersect
 
     chained_union = frids.for_parent_fault_names([FAULT0]).for_parent_fault_names(
-        [FAULT1], join_prior='union'  # , SetOperationEnum.UNION
+        [FAULT1],
+        join_prior='union',  # , SetOperationEnum.UNION
     )
 
     print("len(n0)", len(n0))
@@ -294,7 +296,8 @@ def test_filter_chaining_join_chain(crustal_solution_fixture, drop_zero_rates):
     assert n1.union(n0) == set(chained_union)
 
     chained_diff = frids.for_parent_fault_names([FAULT0]).for_parent_fault_names(
-        [FAULT1], join_prior='difference'  # SetOperationEnum.DIFFERENCE
+        [FAULT1],
+        join_prior='difference',  # SetOperationEnum.DIFFERENCE
     )
     assert n1.difference(n0) == chained_diff
 

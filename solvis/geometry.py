@@ -7,7 +7,6 @@ These functions require [Shapely](https://shapely.readthedocs.io/en/stable/index
 import logging
 import math
 from functools import partial
-from typing import Tuple, Union
 
 import numpy as np
 from pyproj import Transformer
@@ -43,7 +42,7 @@ def reverse_geom(geom: BaseGeometry) -> BaseGeometry:
     return transform(_reverse, geom)
 
 
-def translate_horizontally(azimuth: float, distance: float, lon: float, lat: float) -> Tuple[float, float]:
+def translate_horizontally(azimuth: float, distance: float, lon: float, lat: float) -> tuple[float, float]:
     """Translate a location on the earths surface.
 
     Taking a `lat, lon` location as the origin, create a new location at the specified distance and
@@ -80,7 +79,7 @@ def translate_horizontally(azimuth: float, distance: float, lon: float, lat: flo
 
 def create_surface(
     trace: LineString, dip_dir: float, dip_deg: float, upper_depth: float, lower_depth: float
-) -> Union[Polygon, LineString]:
+) -> Polygon | LineString:
     """Legacy alias for fault_surface_projection().
 
     Args:
@@ -113,7 +112,7 @@ def fault_surface_projection(
     dip_deg: float,
     upper_depth: float,
     lower_depth: float,
-) -> Union[Polygon, LineString]:
+) -> Polygon | LineString:
     """Calculate a projection of the fault surface onto the surface of a spherical Earth.
 
     Note: Any fault having a vertical dispostion (deg_deg == 90) will be rendered as a line.
@@ -340,7 +339,7 @@ def circle_polygon(radius_m: float, lat: float, lon: float) -> Polygon:
         65
         ```
     """
-    local_azimuthal_projection = "+proj=aeqd +R=6371000 +units=m +lat_0={} +lon_0={}".format(lat, lon)
+    local_azimuthal_projection = f"+proj=aeqd +R=6371000 +units=m +lat_0={lat} +lon_0={lon}"
     wgs84_projection = "+proj=longlat +datum=WGS84 +no_defs"
 
     transformer = Transformer.from_crs(wgs84_projection, local_azimuthal_projection)
@@ -365,7 +364,7 @@ def circle_polygon(radius_m: float, lat: float, lon: float) -> Polygon:
 
 def section_distance(
     transformer: Transformer,
-    surface_geometry: Union[Polygon, LineString],
+    surface_geometry: Polygon | LineString,
     upper_depth: float,
     lower_depth: float,
 ) -> float:
@@ -380,7 +379,7 @@ def section_distance(
         transformer: typically from WGS84 to azimuthal
         surface_geometry: the surface projection of the fault plane (`Polygon` or `LineString`)
         upper_depth: the upper depth in km
-        upper_depth: the lower depth in km
+        lower_depth: the lower depth in km
 
     Returns:
         distance in meters

@@ -95,7 +95,7 @@ class TestPyvistaDistances(unittest.TestCase):
         assert d_exact[0] == 5
 
 
-class TestSurfaceDistanceCalculation(object):
+class TestSurfaceDistanceCalculation:
     def test_calc_distance_to_a_subduction_fault_section(self):
 
         filename = pathlib.PurePath(
@@ -111,7 +111,7 @@ class TestSurfaceDistanceCalculation(object):
         lon, lat = WLG['longitude'], WLG['latitude']
 
         wgs84_projection = "+proj=longlat +datum=WGS84 +no_defs"
-        local_azimuthal_projection = "+proj=aeqd +R=6371000 +units=m +lat_0={} +lon_0={}".format(lat, lon)
+        local_azimuthal_projection = f"+proj=aeqd +R=6371000 +units=m +lat_0={lat} +lon_0={lon}"
         transformer = Transformer.from_crs(wgs84_projection, local_azimuthal_projection)
         new_series = gdf.apply(
             lambda section: geometry.section_distance(transformer, section.geometry, section.UpDepth, section.LowDepth),
@@ -130,7 +130,7 @@ class TestSurfaceDistanceCalculation(object):
         lon, lat = WLG['longitude'], WLG['latitude']
 
         wgs84_projection = "+proj=longlat +datum=WGS84 +no_defs"
-        local_azimuthal_projection = "+proj=aeqd +R=6371000 +units=m +lat_0={} +lon_0={}".format(lat, lon)
+        local_azimuthal_projection = f"+proj=aeqd +R=6371000 +units=m +lat_0={lat} +lon_0={lon}"
         transformer = Transformer.from_crs(wgs84_projection, local_azimuthal_projection)
 
         new_series = gdf.apply(
@@ -152,7 +152,7 @@ class TestSurfaceDistanceCalculation(object):
         lon, lat = WLG['longitude'], WLG['latitude']
 
         wgs84_projection = "+proj=longlat +datum=WGS84 +no_defs"
-        local_azimuthal_projection = "+proj=aeqd +R=6371000 +units=m +lat_0={} +lon_0={}".format(lat, lon)
+        local_azimuthal_projection = f"+proj=aeqd +R=6371000 +units=m +lat_0={lat} +lon_0={lon}"
         transformer = Transformer.from_crs(wgs84_projection, local_azimuthal_projection)
 
         gdf = gpd.GeoDataFrame(sol.fault_surfaces())
@@ -184,7 +184,7 @@ class TestSurfaceDistanceCalculation(object):
         lon, lat = WLG['longitude'], WLG['latitude']
 
         wgs84_projection = "+proj=longlat +datum=WGS84 +no_defs"
-        local_azimuthal_projection = "+proj=aeqd +R=6371000 +units=m +lat_0={} +lon_0={}".format(lat, lon)
+        local_azimuthal_projection = f"+proj=aeqd +R=6371000 +units=m +lat_0={lat} +lon_0={lon}"
         transformer = Transformer.from_crs(wgs84_projection, local_azimuthal_projection)
 
         gdf = gpd.GeoDataFrame(sol.fault_surfaces())

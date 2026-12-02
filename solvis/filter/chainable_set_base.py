@@ -8,7 +8,7 @@ Classes:
 """
 
 import copy
-from typing import Any, Set, Union
+from typing import Any
 
 from solvis.solution.typing import SetOperationEnum
 
@@ -16,14 +16,14 @@ from solvis.solution.typing import SetOperationEnum
 class ChainableSetBase:
     """A base class to help making subclass methods chainable & set-like."""
 
-    _chained_set: Set[Any] = set()  # the set
+    _chained_set: set[Any] = set()  # the set
 
     @property
-    def chained_set(self) -> Set[Any]:
+    def chained_set(self) -> set[Any]:
         return self._chained_set
 
     def new_chainable_set(
-        self, result, *init_args, join_prior: Union[SetOperationEnum, str] = SetOperationEnum.INTERSECTION
+        self, result, *init_args, join_prior: SetOperationEnum | str = SetOperationEnum.INTERSECTION
     ) -> 'ChainableSetBase':
 
         if isinstance(join_prior, str):

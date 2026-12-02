@@ -18,7 +18,8 @@ Examples:
     ```
 """
 
-from typing import TYPE_CHECKING, Iterable, List, Union
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from solvis.solution.typing import SetOperationEnum
 
@@ -53,7 +54,7 @@ class FilterSubsectionIds(ChainableSetBase):
         result = set(self._solution.solution_file.fault_sections.index.to_list())
         return self.new_chainable_set(result, self._solution)
 
-    def tolist(self) -> List[int]:
+    def tolist(self) -> list[int]:
         """
         Returns the fault subsection id as a list of integers.
 
@@ -65,12 +66,13 @@ class FilterSubsectionIds(ChainableSetBase):
     def for_named_fault_names(
         self,
         named_fault_names: Iterable[str],
-        join_prior: Union[SetOperationEnum, str] = 'intersection',
+        join_prior: SetOperationEnum | str = 'intersection',
     ) -> ChainableSetBase:
         """Find subsection ids that occur on any of the given named_fault names.
 
         Args:
             named_fault_names: A list of one or more `named_fault` names.
+            join_prior: How to join this methods' result with the prior chain (if any) (default = 'intersection').
 
         Returns:
             The subsection_ids matching the filter.
@@ -84,12 +86,13 @@ class FilterSubsectionIds(ChainableSetBase):
         return self.for_parent_fault_ids(parent_fault_ids, join_prior=join_prior)
 
     def for_parent_fault_names(
-        self, parent_fault_names: Iterable[str], join_prior: Union[SetOperationEnum, str] = 'intersection'
+        self, parent_fault_names: Iterable[str], join_prior: SetOperationEnum | str = 'intersection'
     ) -> ChainableSetBase:
         """Find fault subsection ids for the given parent_fault names.
 
         Args:
             parent_fault_names: A list of one or more `parent_fault` names.
+            join_prior: How to join this methods' result with the prior chain (if any) (default = 'intersection').
 
         Returns:
             The fault_subsection_ids matching the filter.
@@ -101,12 +104,13 @@ class FilterSubsectionIds(ChainableSetBase):
         return self.for_parent_fault_ids(parent_ids, join_prior=join_prior)
 
     def for_parent_fault_ids(
-        self, parent_fault_ids: Iterable[int], join_prior: Union[SetOperationEnum, str] = 'intersection'
+        self, parent_fault_ids: Iterable[int], join_prior: SetOperationEnum | str = 'intersection'
     ) -> ChainableSetBase:
         """Find fault subsection ids for the given parent_fault ids.
 
         Args:
             parent_fault_ids: A list of one or more `parent_fault` ids.
+            join_prior: How to join this methods' result with the prior chain (if any) (default = 'intersection').
 
         Returns:
             The fault_subsection_ids matching the filter.
@@ -118,12 +122,13 @@ class FilterSubsectionIds(ChainableSetBase):
         return self.new_chainable_set(result, self._solution, join_prior=join_prior)
 
     def for_rupture_ids(
-        self, rupture_ids: Iterable[int], join_prior: Union[SetOperationEnum, str] = 'intersection'
+        self, rupture_ids: Iterable[int], join_prior: SetOperationEnum | str = 'intersection'
     ) -> ChainableSetBase:
         """Find fault subsection ids for the given rupture_ids.
 
         Args:
             rupture_ids: A list of one or more rupture ids.
+            join_prior: How to join this methods' result with the prior chain (if any) (default = 'intersection').
 
         Returns:
             The fault_subsection_ids matching the filter.

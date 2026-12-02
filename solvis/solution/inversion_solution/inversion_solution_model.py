@@ -8,7 +8,7 @@ from the raw dataframes available via the `InversionSolutionFile` class.
 import logging
 import time
 from functools import cache
-from typing import TYPE_CHECKING, List, Optional, cast
+from typing import TYPE_CHECKING, cast
 
 import geopandas as gpd
 import pandas as pd
@@ -34,12 +34,12 @@ class InversionSolutionModel:
             solution_file (InversionSolutionFile): The inversion solution file to use.
         """
         self._solution_file = solution_file
-        self._rs_with_rupture_rates: Optional[pd.DataFrame] = None
-        self._ruptures_with_rupture_rates: Optional[pd.DataFrame] = None
-        self._rupture_sections: Optional[gpd.GeoDataFrame] = None
-        self._fs_with_rates: Optional[pd.DataFrame] = None
-        self._fs_with_soln_rates: Optional[pd.DataFrame] = None
-        self._fault_sections: Optional[pd.DataFrame] = None
+        self._rs_with_rupture_rates: pd.DataFrame | None = None
+        self._ruptures_with_rupture_rates: pd.DataFrame | None = None
+        self._rupture_sections: gpd.GeoDataFrame | None = None
+        self._fs_with_rates: pd.DataFrame | None = None
+        self._fs_with_soln_rates: pd.DataFrame | None = None
+        self._fault_sections: pd.DataFrame | None = None
 
     @property
     def solution_file(self) -> InversionSolutionFile:
@@ -127,7 +127,7 @@ class InversionSolutionModel:
 
     @property
     @cache
-    def parent_fault_names(self) -> List[str]:
+    def parent_fault_names(self) -> list[str]:
         """Get a sorted list of unique parent fault names.
 
         Returns:

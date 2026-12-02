@@ -28,7 +28,7 @@ class TestDipDirectionCrustal(unittest.TestCase):
         lon, lat = WLG['longitude'], WLG['latitude']
 
         wgs84_projection = "+proj=longlat +datum=WGS84 +no_defs"
-        local_azimuthal_projection = "+proj=aeqd +R=6371000 +units=m +lat_0={} +lon_0={}".format(lat, lon)
+        local_azimuthal_projection = f"+proj=aeqd +R=6371000 +units=m +lat_0={lat} +lon_0={lon}"
         transformer = Transformer.from_crs(wgs84_projection, local_azimuthal_projection)
 
         # time it takes to execute the main statement a number of times, measured in seconds as a float.
@@ -61,7 +61,7 @@ class TestDipDirectionCrustal(unittest.TestCase):
         lon, lat = WLG['longitude'], WLG['latitude']
 
         wgs84_projection = "+proj=longlat +datum=WGS84 +no_defs"
-        local_azimuthal_projection = "+proj=aeqd +R=6371000 +units=m +lat_0={} +lon_0={}".format(lat, lon)
+        local_azimuthal_projection = f"+proj=aeqd +R=6371000 +units=m +lat_0={lat} +lon_0={lon}"
         transformer = Transformer.from_crs(wgs84_projection, local_azimuthal_projection)
 
         count = 10

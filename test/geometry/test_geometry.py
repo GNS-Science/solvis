@@ -91,8 +91,8 @@ class TestBearing(unittest.TestCase):
 
     def test_bearing_simple_usa(self):
         """ "
-        example from https://www.igismap.com/formula-to-find-bearing-or-heading-angle-between-two-points-latitude-longitude/  # noqa
-        """
+        example from https://www.igismap.com/formula-to-find-bearing-or-heading-angle-between-two-points-latitude-longitude/
+        """  # noqa: E501
         point_a = Point(39.099912, -94.581213)  # Kansas City
         point_b = Point(38.627089, -90.200203)  # St Louis
         self.assertAlmostEqual(bearing(point_a, point_b), 96.51, 2)

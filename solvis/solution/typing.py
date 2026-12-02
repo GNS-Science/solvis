@@ -1,7 +1,7 @@
 """This module defines type classes for the `inversion_solution` package."""
 
 from enum import Enum
-from typing import Any, List, Optional, Protocol
+from typing import Any, Protocol
 
 
 class ModelLogicTreeBranch(Protocol):
@@ -16,12 +16,12 @@ class ModelLogicTreeBranch(Protocol):
         inversion_solution_type: An optional string specifying the type of inversion solution.
     """
 
-    values: List[Any]
+    values: list[Any]
     weight: float
-    onfault_nrml_id: Optional[str] = ""
-    distributed_nrml_id: Optional[str] = ""
-    inversion_solution_id: Optional[str] = ""
-    inversion_solution_type: Optional[str] = ""
+    onfault_nrml_id: str | None = ""
+    distributed_nrml_id: str | None = ""
+    inversion_solution_id: str | None = ""
+    inversion_solution_type: str | None = ""
 
 
 class SetOperationEnum(Enum):

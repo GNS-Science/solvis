@@ -2,7 +2,8 @@
 
 import logging
 import time
-from typing import TYPE_CHECKING, Iterable, Optional, cast
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, cast
 
 import pandas as pd
 
@@ -50,7 +51,7 @@ class SolutionParticipation:
         self._solution = solution
 
     def section_participation_rates(
-        self, subsection_ids: Optional[Iterable[int]] = None, rupture_ids: Optional[Iterable[int]] = None
+        self, subsection_ids: Iterable[int] | None = None, rupture_ids: Iterable[int] | None = None
     ) -> 'DataFrame[dataframe_models.SectionParticipationSchema]':
         """Calculate the 'participation rate' for fault subsections.
 
@@ -98,7 +99,7 @@ class SolutionParticipation:
         return cast('DataFrame[dataframe_models.SectionParticipationSchema]', result)
 
     def fault_participation_rates(
-        self, parent_fault_ids: Optional[Iterable[int]] = None, rupture_ids: Optional[Iterable[int]] = None
+        self, parent_fault_ids: Iterable[int] | None = None, rupture_ids: Iterable[int] | None = None
     ) -> 'DataFrame[dataframe_models.ParentFaultParticipationSchema]':
         """Calculate the 'participation rate' for parent faults.
 
@@ -145,7 +146,7 @@ class SolutionParticipation:
         return cast('DataFrame[dataframe_models.ParentFaultParticipationSchema]', result)
 
     def named_fault_participation_rates(
-        self, named_fault_names: Optional[Iterable[str]] = None, rupture_ids: Optional[Iterable[int]] = None
+        self, named_fault_names: Iterable[str] | None = None, rupture_ids: Iterable[int] | None = None
     ) -> 'DataFrame[dataframe_models.NamedFaultParticipationSchema]':
         """Calculate the 'participation rate' for parent faults.
 

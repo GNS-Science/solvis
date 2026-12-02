@@ -17,7 +17,7 @@ FSR_COLUMNS_B = 25  # HIK
 RATE_COLUMNS_A = 6
 
 
-class TestInversionSolution(object):
+class TestInversionSolution:
     def test_check_indexes(self, crustal_solution_fixture):
         sol = crustal_solution_fixture
         assert sol.solution_file.indices.index.all() == sol.solution_file.indices["Rupture Index"].all()
@@ -100,8 +100,7 @@ class TestInversionSolution(object):
         assert sol.solution_file.rupture_rates.head(N).all().all() == new_sol.solution_file.rupture_rates.all().all()
 
 
-class TestSmallPuyInversionSolution(object):
-
+class TestSmallPuyInversionSolution:
     def test_new_puysegur_filter_solution(self, puysegur_small_fixture):
         sol = puysegur_small_fixture
 
