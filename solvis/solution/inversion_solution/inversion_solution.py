@@ -14,12 +14,24 @@ Examples:
     >>>
     >>> rates = solution.section_participation_rates(rupture_ids)
     ```
+
+    Rupture rates support arithmetic, returning new solutions:
+    ```py
+    >>> halved = solution * 0.5
+    >>> mean = (solution1 + solution2) / 2  # solutions must share the same ruptures
+    >>>
+    >>> # scale only ruptures below M8, using a pd.Series indexed by rupture id
+    >>> mags = solution.solution_file.ruptures.set_index("Rupture Index")["Magnitude"]
+    >>> factor = pd.Series(np.where(mags < 8, 0.5, 1.0), index=mags.index)
+    >>> scaled = solution * factor
+    ```
 """
 
 import io
 import logging
 import numbers
 import operator
+import warnings
 import zipfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -52,6 +64,13 @@ class InversionSolution:
      filter_solution: get a new InversionSolution instance, filtered by rupture ids.
      rupture_surface: get a geopandas dataframe representing a rutpure surface.
      fault_surfaces: get a geopandas dataframe representing the fault surfaces.
+
+    Rate arithmetic:
+     `+`, `-`, `*` and `/` apply to the rupture `Annual Rate` and return a new `InversionSolution`.
+     The other operand may be a number, a `pd.Series` indexed by rupture id (its index must match the
+     solution's rupture ids exactly), or another `InversionSolution` with the same ruptures.
+     A number or series may also be the left operand of `+` and `*`. A `ValueError` is raised if the
+     ruptures don't match or if the result has negative, infinite or NaN rates.
     """
 
     def __init__(self, solution_file: InversionSolutionFile | None = None):
@@ -330,41 +349,31 @@ class InversionSolution:
         """
         Scale the rupture rates by a given factor.
 
+        Deprecated:
+            Use rate arithmetic instead: `solution * scale`, or for a subset of ruptures,
+            `solution * factor` where `factor` is a `pd.Series` indexed by rupture id.
+
         Args:
             solution (InversionSolution): The input inversion solution.
             scale (float): The scaling factor to apply to the rupture rates.
             rupture_ids (Optional[Iterable[int]], optional): Optional collection of specific rupture ids to scale.
-                If provided, only these ruptures will be scaled. Defaults to None.
+                If provided, only these ruptures will be scaled; ids not in the solution are ignored.
+                Defaults to None.
 
         Returns:
             InversionSolution: A new instance of InversionSolution with the scaled rupture rates.
         """
-        # Retrieve the current rupture rates
-        rr = solution.solution_file.rupture_rates.copy()
-
-        # If specific rupture ids are provided, filter the data before scaling
-        if rupture_ids is not None:
-            rr_filter = rr["Rupture Index"].isin(rupture_ids)
-            rr.loc[rr_filter, 'Annual Rate'] = rr[rr_filter]['Annual Rate'] * scale
-        else:
-            rr['Annual Rate'] = rr['Annual Rate'] * scale
-
-        # Create a new InversionSolution instance
-        new_solution = InversionSolution()
-
-        # Update the rupture rates in the new solution
-        new_solution.solution_file.set_props(
-            rates=rr,
-            ruptures=solution.solution_file.ruptures.copy(),
-            indices=solution.solution_file.indices.copy(),
-            fault_sections=solution.solution_file.fault_sections.copy(),
-            average_slips=solution.solution_file.average_slips.copy(),
+        warnings.warn(
+            "scale_rupture_rates is deprecated; use solution * scale or solution * factor_series instead",
+            DeprecationWarning,
+            stacklevel=2,
         )
+        if rupture_ids is None:
+            return solution * scale
 
-        # Set the archive path for the new solution
-        new_solution.solution_file._archive_path = solution.solution_file.archive_path
-
-        return new_solution
+        ids = solution._rates_by_id().index
+        factor = pd.Series(np.where(ids.isin(list(rupture_ids)), scale, 1.0), index=ids)
+        return solution * factor
 
 
 class BranchInversionSolution(InversionSolution):

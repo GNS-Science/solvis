@@ -1,5 +1,6 @@
 #!python3 test_inversion_solution_rate_scaling.py
 
+import pandas as pd
 import pytest
 from nzshm_common.location.location import location_by_id
 
@@ -12,7 +13,8 @@ from solvis.geometry import circle_polygon
 def test_scale_rupture_rates_uniformly(puysegur_small_fixture, scale):
     sol = puysegur_small_fixture
     # scale = 0.5
-    new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale)
+    with pytest.deprecated_call():
+        new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale)
 
     # print(sol.solution_file.rupture_rates.head())
     # print()
@@ -29,7 +31,8 @@ def test_scale_rupture_rates_below_magnitude(puysegur_small_fixture, magnitude):
     scale = 0.5
 
     rupture_ids = FilterRuptureIds(sol, drop_zero_rates=True).for_magnitude(max_mag=magnitude)
-    new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=list(rupture_ids))
+    with pytest.deprecated_call():
+        new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=list(rupture_ids))
 
     if magnitude < 5:
         # no ruptures below this magnitude (in inversion solutions), so no scaling should apply
@@ -59,7 +62,8 @@ def test_scale_rupture_rates_for_polygon(crustal_solution_fixture, scale, locati
 
     polygon = circle_polygon(5e4, locn['latitude'], locn['longitude'])  # 50km circle around WLG
     rupture_ids = list(FilterRuptureIds(sol, drop_zero_rates=True).for_polygon(polygon))
-    new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=rupture_ids)
+    with pytest.deprecated_call():
+        new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=rupture_ids)
 
     # overall, the scaling will be partial
     new_sum_of_rates_check = (new_sol.solution_file.rupture_rates["Annual Rate"] * 1 / scale).sum()
@@ -85,7 +89,8 @@ def test_scale_rupture_rates_for_all_rupture_ids(puysegur_small_fixture):
     scale = 0.5
 
     rupture_ids = FilterRuptureIds(sol, drop_zero_rates=True).all()
-    new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=list(rupture_ids))
+    with pytest.deprecated_call():
+        new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=list(rupture_ids))
 
     # so everythong is scaled
     assert (new_sol.solution_file.rupture_rates["Annual Rate"] * 1 / scale).sum() == sol.solution_file.rupture_rates[
@@ -98,10 +103,25 @@ def test_scale_rupture_rates_for_no_rupture_ids(puysegur_small_fixture):
     sol = puysegur_small_fixture
     scale = 0.5
 
-    new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=[])
+    with pytest.deprecated_call():
+        new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=scale, rupture_ids=[])
 
     # so nothing is scaled
     assert (
         (new_sol.solution_file.rupture_rates["Annual Rate"]).sum()
         == sol.solution_file.rupture_rates["Annual Rate"].sum()
     )
+
+
+def test_scale_rupture_rates_ignores_unknown_ids(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    ids = sol.solution_file.rupture_rates["Rupture Index"].tolist()
+    unknown = max(ids) + 1000
+
+    with pytest.deprecated_call():
+        new_sol = InversionSolution.scale_rupture_rates(solution=sol, scale=0.5, rupture_ids=ids[:3] + [unknown])
+
+    old = sol.solution_file.rupture_rates.set_index("Rupture Index")["Annual Rate"]
+    new = new_sol.solution_file.rupture_rates.set_index("Rupture Index")["Annual Rate"]
+    pd.testing.assert_series_equal(new.loc[ids[:3]], old.loc[ids[:3]] * 0.5)
+    pd.testing.assert_series_equal(new.loc[ids[3:]], old.loc[ids[3:]])
