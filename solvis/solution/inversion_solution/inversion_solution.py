@@ -241,6 +241,7 @@ class InversionSolution:
             average_slips=self.solution_file.average_slips.copy(),
         )
         new_solution.solution_file._archive_path = self.solution_file.archive_path
+        new_solution.solution_file._archive = self.solution_file._archive  # in-memory archives (from_archive(BytesIO))
         return new_solution
 
     def _aligned_series(self, other: pd.Series) -> pd.Series:

@@ -1,5 +1,6 @@
 """Tests for rate arithmetic on InversionSolution (issue #86)."""
 
+import io
 import operator
 import pathlib
 
@@ -285,3 +286,18 @@ def test_inversion_solution_with_fss_operand_blocked(puysegur_small_fixture, puy
         puysegur_small_fixture + puysegur_small_fss_fixture
     with pytest.raises(TypeError, match="not supported on FaultSystemSolution"):
         puysegur_small_fixture - puysegur_small_fss_fixture
+
+
+# ---------------------------------------------------------------------------
+# Final review fixes
+# ---------------------------------------------------------------------------
+
+
+def test_result_from_buffer_loaded_solution_can_be_archived(tmp_path):
+    buffer = io.BytesIO((FIXTURES / "PuysegurSmallSolution_compat.zip").read_bytes())
+    sol = InversionSolution.from_archive(buffer)
+    new = sol * 2
+    path = tmp_path / "doubled.zip"
+    new.to_archive(str(path))
+    reloaded = InversionSolution.from_archive(path)
+    np.testing.assert_allclose(rates_by_id(reloaded), rates_by_id(sol) * 2, rtol=1e-6)
