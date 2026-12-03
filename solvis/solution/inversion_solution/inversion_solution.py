@@ -210,7 +210,7 @@ class InversionSolution:
     def _rates_by_id(self) -> pd.Series:
         """Get the `Annual Rate` values indexed by `Rupture Index`, in the solution's row order."""
         rr = self.solution_file.rupture_rates
-        return pd.Series(rr["Annual Rate"].to_numpy(dtype=float), index=rr["Rupture Index"].to_numpy())
+        return pd.Series(rr["Annual Rate"].to_numpy(dtype=float, na_value=np.nan), index=rr["Rupture Index"].to_numpy())
 
     def _with_rates(self, rates: pd.Series) -> 'InversionSolution':
         """Build a new solution, a copy of this one with `Annual Rate` replaced.
@@ -224,14 +224,16 @@ class InversionSolution:
         Raises:
             ValueError: if any new rate is negative, infinite or NaN.
         """
-        values = rates.to_numpy(dtype=float)
+        rr = self.solution_file.rupture_rates.copy()
+        # Cast to the stored dtype (usually Float32) before validating, so values that overflow it are caught.
+        with np.errstate(over='ignore'):
+            new_rates = rr['Rupture Index'].map(rates).astype(rr['Annual Rate'].dtype)
+        values = new_rates.to_numpy(dtype=float, na_value=np.nan)
         if not np.all(np.isfinite(values)):
             raise ValueError("Rate arithmetic produced infinite or NaN rupture rates.")
         if np.any(values < 0):
             raise ValueError("Rate arithmetic produced negative rupture rates.")
-
-        rr = self.solution_file.rupture_rates.copy()
-        rr['Annual Rate'] = rr['Rupture Index'].map(rates).astype(rr['Annual Rate'].dtype)
+        rr['Annual Rate'] = new_rates
 
         new_solution = InversionSolution()
         new_solution.solution_file.set_props(

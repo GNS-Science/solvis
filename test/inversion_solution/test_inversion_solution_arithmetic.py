@@ -75,6 +75,34 @@ def test_divide_by_zero_raises(puysegur_small_fixture):
         puysegur_small_fixture / 0
 
 
+def test_float32_overflow_raises(puysegur_small_fixture):
+    # 1e42 * rate is finite in float64 but overflows the archive's Float32 `Annual Rate` column.
+    assert puysegur_small_fixture.solution_file.rupture_rates["Annual Rate"].dtype == "Float32"
+    with pytest.raises(ValueError, match="infinite"):
+        puysegur_small_fixture * 1e42
+
+
+def with_missing_rate(sol: InversionSolution) -> InversionSolution:
+    rr = sol.solution_file.rupture_rates.copy()
+    rr.loc[rr.index[0], "Annual Rate"] = pd.NA
+    new = InversionSolution()
+    new.solution_file.set_props(
+        rates=rr,
+        ruptures=sol.solution_file.ruptures.copy(),
+        indices=sol.solution_file.indices.copy(),
+        fault_sections=sol.solution_file.fault_sections.copy(),
+        average_slips=sol.solution_file.average_slips.copy(),
+    )
+    return new
+
+
+def test_missing_rate_raises_clear_error(puysegur_small_fixture):
+    with pytest.raises(ValueError, match="NaN"):
+        with_missing_rate(puysegur_small_fixture) * 0.5
+    with pytest.raises(ValueError, match="NaN"):
+        puysegur_small_fixture + with_missing_rate(puysegur_small_fixture)
+
+
 def test_result_round_trips_to_archive(puysegur_small_fixture, tmp_path):
     sol = puysegur_small_fixture
     new = sol * 0.5
