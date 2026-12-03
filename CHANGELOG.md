@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [1.5.0] 2026-12-04
 ### Added
 - `InversionSolution` rate arithmetic: `+`, `-`, `*`, `/` with a number, a `pd.Series` indexed by rupture id, or another `InversionSolution` on the same rupture set (same rupture ids and fault sections; the result keeps the left operand's magnitudes); e.g. `(s1 + s2) / 2`, `sol * factor` (#86)
 
