@@ -18,7 +18,7 @@ Examples:
     Rupture rates support arithmetic, returning new solutions:
     ```py
     >>> halved = solution * 0.5
-    >>> mean = (solution1 + solution2) / 2  # solutions must share the same ruptures
+    >>> mean = (solution1 + solution2) / 2  # same rupture ids and fault sections; keeps solution1's magnitudes
     >>>
     >>> # scale only ruptures below M8, using a pd.Series indexed by rupture id
     >>> mags = solution.solution_file.ruptures.set_index("Rupture Index")["Magnitude"]
@@ -68,7 +68,8 @@ class InversionSolution:
     Rate arithmetic:
      `+`, `-`, `*` and `/` apply to the rupture `Annual Rate` and return a new `InversionSolution`.
      The other operand may be a number, a `pd.Series` indexed by rupture id (its index must match the
-     solution's rupture ids exactly), or another `InversionSolution` with the same ruptures.
+     solution's rupture ids exactly), or another `InversionSolution` on the same rupture set
+     (same rupture ids and fault sections; the result keeps the left operand's rupture properties).
      A number or series may also be the left operand of `+` and `*`. A `ValueError` is raised if the
      ruptures don't match or if the result has negative, infinite or NaN rates.
     """
@@ -271,13 +272,16 @@ class InversionSolution:
     def _check_compatible(self, other: 'InversionSolution') -> None:
         """Check that another solution has the same ruptures as this one.
 
-        Compares the rupture id sets, then the rupture property tables (independent of row order).
+        Compares the rupture id sets, then the fault sections each rupture uses (the `indices` table),
+        independent of row order and dtype. Rupture properties such as `Magnitude` are not compared, so
+        solutions on the same rupture set with different magnitude scaling can be combined; the result keeps
+        the left operand's rupture properties.
 
         Args:
             other: the other solution.
 
         Raises:
-            ValueError: if the rupture ids or rupture property tables differ.
+            ValueError: if the rupture ids or rupture fault section memberships differ.
         """
         ids = set(self._rates_by_id().index)
         other_ids = set(other._rates_by_id().index)
@@ -287,12 +291,14 @@ class InversionSolution:
                 f"{len(other_ids - ids)} only in right operand)."
             )
 
-        def normalised(ruptures: pd.DataFrame) -> pd.DataFrame:
-            df = ruptures.set_index("Rupture Index").sort_index()
-            return df[sorted(df.columns)]
+        def section_membership(indices: pd.DataFrame) -> tuple[list[str], np.ndarray]:
+            df = indices.set_index("Rupture Index").sort_index().dropna(axis="columns", how="all")
+            return list(df.columns), df.to_numpy(dtype=float, na_value=np.nan)
 
-        if not normalised(self.solution_file.ruptures).equals(normalised(other.solution_file.ruptures)):
-            raise ValueError("Solutions have the same rupture ids but different ruptures (rupture properties differ).")
+        columns, values = section_membership(self.solution_file.indices)
+        other_columns, other_values = section_membership(other.solution_file.indices)
+        if columns != other_columns or not np.array_equal(values, other_values, equal_nan=True):
+            raise ValueError("Solutions have the same rupture ids but different ruptures (fault sections differ).")
 
     def _rate_operation(self, other: object, op: Callable[[Any, Any], Any], reflected: bool = False) -> Any:
         """Apply an arithmetic operation to the rupture rates.

@@ -166,12 +166,17 @@ def test_series_on_left_defers_to_solution(puysegur_small_fixture):
 FIXTURES = pathlib.Path(__file__).parent.parent / "fixtures"
 
 
-def with_modified_tables(sol: InversionSolution, ruptures: pd.DataFrame, rates: pd.DataFrame) -> InversionSolution:
+def with_modified_tables(
+    sol: InversionSolution,
+    ruptures: pd.DataFrame,
+    rates: pd.DataFrame,
+    indices: pd.DataFrame | None = None,
+) -> InversionSolution:
     new = InversionSolution()
     new.solution_file.set_props(
         rates=rates,
         ruptures=ruptures,
-        indices=sol.solution_file.indices.copy(),
+        indices=sol.solution_file.indices.copy() if indices is None else indices,
         fault_sections=sol.solution_file.fault_sections.copy(),
         average_slips=sol.solution_file.average_slips.copy(),
     )
@@ -235,12 +240,41 @@ def test_different_rupture_ids_raises(puysegur_small_fixture):
         filtered + sol
 
 
-def test_different_ruptures_same_ids_raises(puysegur_small_fixture):
+def test_different_magnitudes_same_rupture_set_combine(puysegur_small_fixture):
+    # e.g. branches with different magnitude scaling on the same rupture set
     sol = puysegur_small_fixture
     ruptures = sol.solution_file.ruptures.copy()
-    ruptures.loc[ruptures.index[0], "Magnitude"] = ruptures["Magnitude"].iloc[0] + 0.1
+    ruptures["Magnitude"] = ruptures["Magnitude"] + 0.1
     other = with_modified_tables(sol, ruptures, sol.solution_file.rupture_rates.copy())
-    with pytest.raises(ValueError, match="ruptures"):
+    mean = (sol + other) / 2
+    np.testing.assert_allclose(rates_by_id(mean), rates_by_id(sol), rtol=1e-6)
+    pd.testing.assert_frame_equal(mean.solution_file.ruptures, sol.solution_file.ruptures)  # left magnitudes kept
+
+
+def test_ruptures_table_dtype_ignored(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    ruptures = sol.solution_file.ruptures.astype({"Magnitude": "float64", "Area (m^2)": "float64"})
+    other = with_modified_tables(sol, ruptures, sol.solution_file.rupture_rates.copy())
+    np.testing.assert_allclose(rates_by_id(sol + other), rates_by_id(sol) * 2, rtol=1e-6)
+
+
+def test_indices_dtype_and_row_order_ignored(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    indices = sol.solution_file.indices.astype("float64").sample(frac=1, random_state=3).reset_index(drop=True)
+    other = with_modified_tables(
+        sol, sol.solution_file.ruptures.copy(), sol.solution_file.rupture_rates.copy(), indices
+    )
+    np.testing.assert_allclose(rates_by_id(sol + other), rates_by_id(sol) * 2, rtol=1e-6)
+
+
+def test_different_section_membership_raises(puysegur_small_fixture):
+    sol = puysegur_small_fixture
+    indices = sol.solution_file.indices.copy()
+    indices.loc[indices.index[0], "# 1"] = indices["# 1"].iloc[0] + 1
+    other = with_modified_tables(
+        sol, sol.solution_file.ruptures.copy(), sol.solution_file.rupture_rates.copy(), indices
+    )
+    with pytest.raises(ValueError, match="fault sections"):
         sol + other
 
 

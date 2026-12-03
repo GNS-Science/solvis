@@ -2,7 +2,7 @@
 
 ## Unreleased
 ### Added
-- `InversionSolution` rate arithmetic: `+`, `-`, `*`, `/` with a number, a `pd.Series` indexed by rupture id, or another `InversionSolution` sharing the same ruptures; e.g. `(s1 + s2) / 2`, `sol * factor` (#86)
+- `InversionSolution` rate arithmetic: `+`, `-`, `*`, `/` with a number, a `pd.Series` indexed by rupture id, or another `InversionSolution` on the same rupture set (same rupture ids and fault sections; the result keeps the left operand's magnitudes); e.g. `(s1 + s2) / 2`, `sol * factor` (#86)
 
 ### Changed
 - replaced black, isort and flake8 with ruff (#118)
