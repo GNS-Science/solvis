@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- `CompositeSolution.to_archive` no longer raises `RuntimeError: _archive is not defined` for a `FaultSystemSolution` loaded from a path and added with `add_fault_system_solution`; `FaultSystemSolution.filter_solution` no longer relies on an earlier read to load the source archive (#139)
+
 ### Removed
 - tests: skipped timing-ratio tests `test_combo_filtering_options` and `test_subsection_filtering_options`; they timed helpers defined only in the test and measured pandas warm-up order, not the filter approach (#106)
 
