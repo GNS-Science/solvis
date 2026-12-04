@@ -3,6 +3,9 @@
 ## [Unreleased]
 ### Fixed
 - `InversionSolution.filter_solution`, `BranchInversionSolution.new_branch_solution` and `FaultSystemSolution.new_solution` (used by `from_branch_solutions`) keep the in-memory source archive, so solutions derived from `from_archive(BytesIO)` can be written with `to_archive` (#136)
+- derived solutions get their own copy of the in-memory source buffer instead of sharing it, so reading them from different threads is safe (#136)
+- after `to_archive(path)`, `solution_file.archive` reads the newly written file instead of the old source buffer (#136)
+- `BranchInversionSolution.new_branch_solution` copies `average_slips`, so changing the branch's table no longer changes the source solution's (#136)
 
 ### Removed
 - tests: skipped timing-ratio tests `test_combo_filtering_options` and `test_subsection_filtering_options`; they timed helpers defined only in the test and measured pandas warm-up order, not the filter approach (#106)

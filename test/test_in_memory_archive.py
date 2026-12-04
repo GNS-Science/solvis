@@ -2,12 +2,13 @@
 
 import io
 import pathlib
+import zipfile
 
 import pandas as pd
 import pytest
 
 from solvis import FaultSystemSolution, InversionSolution
-from solvis.solution.inversion_solution import BranchInversionSolution
+from solvis.solution.inversion_solution import BranchInversionSolution, InversionSolutionFile
 
 from .conftest import fslt
 
@@ -21,6 +22,15 @@ def _plain(df: pd.DataFrame) -> pd.DataFrame:
     for col in df.select_dtypes("category").columns:
         df[col] = df[col].astype(str)
     return df
+
+
+def _copied_files(archive: zipfile.ZipFile) -> dict[str, bytes]:
+    """The files `to_archive` copies from the source archive, by name.
+
+    WARNING.md is left out: `to_archive` writes it again, so a solvis-written source ends up with two (see #4).
+    """
+    skip = set(InversionSolutionFile.DATAFRAMES) | {"WARNING.md"}
+    return {name: archive.read(name) for name in archive.namelist() if name not in skip}
 
 
 @pytest.fixture
@@ -42,6 +52,7 @@ def test_filter_solution_from_buffer_can_be_archived(buffer_solution, tmp_path):
         check_dtype=False,
     )
     assert list(reloaded.solution_file.ruptures["Rupture Index"]) == list(ids)
+    assert _copied_files(reloaded.solution_file.archive) == _copied_files(zipfile.ZipFile(ARCHIVE))
 
 
 def test_new_branch_solution_from_buffer_can_be_archived(buffer_solution, tmp_path):
@@ -57,6 +68,7 @@ def test_new_branch_solution_from_buffer_can_be_archived(buffer_solution, tmp_pa
         buffer_solution.solution_file.rupture_rates.reset_index(drop=True),
         check_dtype=False,
     )
+    assert _copied_files(reloaded.solution_file.archive) == _copied_files(zipfile.ZipFile(ARCHIVE))
 
 
 def test_fault_system_solution_from_buffer_branches_can_be_archived(tmp_path):
@@ -77,3 +89,33 @@ def test_fault_system_solution_from_buffer_branches_can_be_archived(tmp_path):
     pd.testing.assert_frame_equal(
         _plain(reloaded.solution_file.aggregate_rates), _plain(fss.solution_file.aggregate_rates), check_dtype=False
     )
+
+
+def test_derived_solution_has_its_own_archive_buffer(buffer_solution):
+    """Derived solutions mustn't share the source's BytesIO: each ZipFile moves its read position."""
+    ids = buffer_solution.solution_file.ruptures.head(20)["Rupture Index"]
+    new = InversionSolution.filter_solution(buffer_solution, ids)
+
+    assert new.solution_file._archive is not buffer_solution.solution_file._archive
+    assert new.solution_file._archive.getvalue() == buffer_solution.solution_file._archive.getvalue()
+
+
+def test_archive_reads_the_written_file_after_to_archive_path(buffer_solution, tmp_path):
+    ids = buffer_solution.solution_file.ruptures.head(20)["Rupture Index"]
+    new = InversionSolution.filter_solution(buffer_solution, ids)
+
+    path = tmp_path / "filtered.zip"
+    new.to_archive(str(path))
+
+    rupts = InversionSolutionFile.RUPTS_PATH
+    assert new.solution_file.archive.read(rupts) == zipfile.ZipFile(path).read(rupts)
+
+
+def test_new_branch_solution_copies_average_slips(buffer_solution):
+    bis = BranchInversionSolution.new_branch_solution(buffer_solution, fslt.branches[0], fslt.short_name, "RUPTSET_ID")
+    source_slips = buffer_solution.solution_file.average_slips
+
+    assert bis.solution_file.average_slips is not source_slips
+    before = source_slips.iloc[0, -1]
+    bis.solution_file.average_slips.iloc[0, -1] = before + 1
+    assert source_slips.iloc[0, -1] == before

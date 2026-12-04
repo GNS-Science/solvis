@@ -428,7 +428,11 @@ class BranchInversionSolution(InversionSolution):
         bis.fault_system = fault_system
         bis.rupture_set_id = rupture_set_id
         bis.solution_file.set_props(
-            rates, ruptures, indices, solution.solution_file.fault_sections.copy(), solution.solution_file.average_slips
+            rates,
+            ruptures,
+            indices,
+            solution.solution_file.fault_sections.copy(),
+            solution.solution_file.average_slips.copy(),
         )
         bis.solution_file._copy_archive_source(solution.solution_file)
         return bis
