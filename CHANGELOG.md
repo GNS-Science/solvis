@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+### Removed
+- tests: skipped timing-ratio tests `test_combo_filtering_options` and `test_subsection_filtering_options`; they timed helpers defined only in the test and measured pandas warm-up order, not the filter approach (#106)
+
 ## [1.5.0] 2026-12-04
 ### Added
 - `InversionSolution` rate arithmetic: `+`, `-`, `*`, `/` with a number, a `pd.Series` indexed by rupture id, or another `InversionSolution` on the same rupture set (same rupture ids and fault sections; the result keeps the left operand's magnitudes); e.g. `(s1 + s2) / 2`, `sol * factor` (#86)
