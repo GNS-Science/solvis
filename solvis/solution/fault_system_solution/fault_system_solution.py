@@ -47,7 +47,11 @@ class FaultSystemSolution(InversionSolution):
 
     The class is largely interchangeable with InversionSolution, as only rupture rates
     are  affected by the aggregation.
+
+    Rate arithmetic (`+`, `-`, `*`, `/`) is not supported and raises `TypeError`.
     """
+
+    _supports_rate_arithmetic = False
 
     def __init__(self, solution_file: FaultSystemSolutionFile | None = None):
         self._solution_file: FaultSystemSolutionFile = solution_file or FaultSystemSolutionFile()

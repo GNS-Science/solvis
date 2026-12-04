@@ -1,8 +1,15 @@
 # Changelog
 
-## Unreleased
+## [1.5.0] 2026-12-04
+### Added
+- `InversionSolution` rate arithmetic: `+`, `-`, `*`, `/` with a number, a `pd.Series` indexed by rupture id, or another `InversionSolution` on the same rupture set (same rupture ids and fault sections; the result keeps the left operand's magnitudes); e.g. `(s1 + s2) / 2`, `sol * factor` (#86)
+
 ### Changed
 - replaced black, isort and flake8 with ruff (#118)
+- rate arithmetic results keep an in-memory source archive, so solutions loaded via `from_archive(BytesIO)` can be written with `to_archive` (#86)
+
+### Deprecated
+- `InversionSolution.scale_rupture_rates`: use `solution * scale` or `solution * factor_series`. It now raises `ValueError` for a negative `scale` and `TypeError` on a `FaultSystemSolution` (#86)
 
 ## [1.4.0] 2026-11-24
 ### Changed

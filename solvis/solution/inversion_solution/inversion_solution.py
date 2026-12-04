@@ -14,15 +14,32 @@ Examples:
     >>>
     >>> rates = solution.section_participation_rates(rupture_ids)
     ```
+
+    Rupture rates support arithmetic, returning new solutions:
+    ```py
+    >>> halved = solution * 0.5
+    >>> mean = (solution1 + solution2) / 2  # same rupture ids and fault sections; keeps solution1's magnitudes
+    >>>
+    >>> # scale only ruptures below M8, using a pd.Series indexed by rupture id
+    >>> mags = solution.solution_file.ruptures.set_index("Rupture Index")["Magnitude"]
+    >>> factor = pd.Series(np.where(mags < 8, 0.5, 1.0), index=mags.index)
+    >>> scaled = solution * factor
+    ```
 """
 
 import io
 import logging
+import numbers
+import operator
+import warnings
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 
 import geopandas as gpd
+import numpy as np
+import pandas as pd
 
 from ..solution_surfaces_builder import SolutionSurfacesBuilder
 from ..typing import ModelLogicTreeBranch
@@ -47,6 +64,14 @@ class InversionSolution:
      filter_solution: get a new InversionSolution instance, filtered by rupture ids.
      rupture_surface: get a geopandas dataframe representing a rutpure surface.
      fault_surfaces: get a geopandas dataframe representing the fault surfaces.
+
+    Rate arithmetic:
+     `+`, `-`, `*` and `/` apply to the rupture `Annual Rate` and return a new `InversionSolution`.
+     The other operand may be a number, a `pd.Series` indexed by rupture id (its index must match the
+     solution's rupture ids exactly), or another `InversionSolution` on the same rupture set
+     (same rupture ids and fault sections; the result keeps the left operand's rupture properties).
+     A number or series may also be the left operand of `+` and `*`. A `ValueError` is raised if the
+     ruptures don't match or if the result has negative, infinite or NaN rates.
     """
 
     def __init__(self, solution_file: InversionSolutionFile | None = None):
@@ -175,6 +200,155 @@ class InversionSolution:
         new_solution.solution_file._archive_path = solution.solution_file.archive_path
         return new_solution
 
+    # Make numpy defer to our operators instead of broadcasting over the solution as an object.
+    __array_ufunc__ = None
+    # Make pandas defer to our reflected operators (e.g. `series * solution`); DataFrame uses 4000.
+    __pandas_priority__ = 5000
+    # Subclasses whose rates are not a single `Annual Rate` column (e.g. FaultSystemSolution) set this False.
+    _supports_rate_arithmetic = True
+
+    def _rates_by_id(self) -> pd.Series:
+        """Get the `Annual Rate` values indexed by `Rupture Index`, in the solution's row order."""
+        rr = self.solution_file.rupture_rates
+        return pd.Series(rr["Annual Rate"].to_numpy(dtype=float, na_value=np.nan), index=rr["Rupture Index"].to_numpy())
+
+    def _with_rates(self, rates: pd.Series) -> 'InversionSolution':
+        """Build a new solution, a copy of this one with `Annual Rate` replaced.
+
+        Args:
+            rates: new rate values indexed by `Rupture Index`.
+
+        Returns:
+            A new `InversionSolution` instance.
+
+        Raises:
+            ValueError: if any new rate is negative, infinite or NaN.
+        """
+        rr = self.solution_file.rupture_rates.copy()
+        # Cast to the stored dtype (usually Float32) before validating, so values that overflow it are caught.
+        with np.errstate(over='ignore'):
+            new_rates = rr['Rupture Index'].map(rates).astype(rr['Annual Rate'].dtype)
+        values = new_rates.to_numpy(dtype=float, na_value=np.nan)
+        if not np.all(np.isfinite(values)):
+            raise ValueError("Rate arithmetic produced infinite or NaN rupture rates.")
+        if np.any(values < 0):
+            raise ValueError("Rate arithmetic produced negative rupture rates.")
+        rr['Annual Rate'] = new_rates
+
+        new_solution = InversionSolution()
+        new_solution.solution_file.set_props(
+            rates=rr,
+            ruptures=self.solution_file.ruptures.copy(),
+            indices=self.solution_file.indices.copy(),
+            fault_sections=self.solution_file.fault_sections.copy(),
+            average_slips=self.solution_file.average_slips.copy(),
+        )
+        new_solution.solution_file._archive_path = self.solution_file.archive_path
+        new_solution.solution_file._archive = self.solution_file._archive  # in-memory archives (from_archive(BytesIO))
+        return new_solution
+
+    def _aligned_series(self, other: pd.Series) -> pd.Series:
+        """Align a rupture-indexed series to this solution's rupture order.
+
+        Args:
+            other: values indexed by `Rupture Index`.
+
+        Returns:
+            The series reindexed to match this solution's row order.
+
+        Raises:
+            ValueError: if the index has duplicates, or its rupture ids differ from this solution's.
+        """
+        ids = self._rates_by_id().index
+        if not other.index.is_unique:
+            raise ValueError("Series operand has duplicate rupture ids in its index.")
+        if set(other.index) != set(ids):
+            missing = len(set(ids) - set(other.index))
+            extra = len(set(other.index) - set(ids))
+            raise ValueError(
+                f"Series operand index must match the solution's rupture ids exactly "
+                f"({missing} missing, {extra} extra)."
+            )
+        return other.reindex(ids).astype(float)
+
+    def _check_compatible(self, other: 'InversionSolution') -> None:
+        """Check that another solution has the same ruptures as this one.
+
+        Compares the rupture id sets, then the fault sections each rupture uses (the `indices` table),
+        independent of row order and dtype. Rupture properties such as `Magnitude` are not compared, so
+        solutions on the same rupture set with different magnitude scaling can be combined; the result keeps
+        the left operand's rupture properties.
+
+        Args:
+            other: the other solution.
+
+        Raises:
+            ValueError: if the rupture ids or rupture fault section memberships differ.
+        """
+        ids = set(self._rates_by_id().index)
+        other_ids = set(other._rates_by_id().index)
+        if ids != other_ids:
+            raise ValueError(
+                f"Solutions have different rupture ids ({len(ids - other_ids)} only in left operand, "
+                f"{len(other_ids - ids)} only in right operand)."
+            )
+
+        def section_membership(indices: pd.DataFrame) -> tuple[list[str], np.ndarray]:
+            df = indices.set_index("Rupture Index").sort_index().dropna(axis="columns", how="all")
+            return list(df.columns), df.to_numpy(dtype=float, na_value=np.nan)
+
+        columns, values = section_membership(self.solution_file.indices)
+        other_columns, other_values = section_membership(other.solution_file.indices)
+        if columns != other_columns or not np.array_equal(values, other_values, equal_nan=True):
+            raise ValueError("Solutions have the same rupture ids but different ruptures (fault sections differ).")
+
+    def _rate_operation(self, other: object, op: Callable[[Any, Any], Any], reflected: bool = False) -> Any:
+        """Apply an arithmetic operation to the rupture rates.
+
+        Args:
+            other: the other operand.
+            op: a binary function from the `operator` module.
+            reflected: if True, `other` is the left operand.
+
+        Returns:
+            A new `InversionSolution`, or `NotImplemented` for unsupported operand types.
+        """
+        for solution in (self, other):
+            if isinstance(solution, InversionSolution) and not solution._supports_rate_arithmetic:
+                raise TypeError(f"Rate arithmetic is not supported on {type(solution).__name__}")
+
+        rates = self._rates_by_id()
+        operand: Any
+        if isinstance(other, numbers.Real) and not isinstance(other, bool):
+            operand = float(other)
+        elif isinstance(other, pd.Series):
+            operand = self._aligned_series(other)
+        elif isinstance(other, InversionSolution):
+            self._check_compatible(other)
+            operand = self._aligned_series(other._rates_by_id())
+        else:
+            return NotImplemented
+        result = op(operand, rates) if reflected else op(rates, operand)
+        return self._with_rates(result)
+
+    def __add__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.add)
+
+    def __radd__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.add, reflected=True)
+
+    def __sub__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.sub)
+
+    def __mul__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.mul)
+
+    def __rmul__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.mul, reflected=True)
+
+    def __truediv__(self, other: object) -> 'InversionSolution':
+        return self._rate_operation(other, operator.truediv)
+
     @staticmethod
     def scale_rupture_rates(
         solution: 'InversionSolution',
@@ -184,41 +358,31 @@ class InversionSolution:
         """
         Scale the rupture rates by a given factor.
 
+        Deprecated:
+            Use rate arithmetic instead: `solution * scale`, or for a subset of ruptures,
+            `solution * factor` where `factor` is a `pd.Series` indexed by rupture id.
+
         Args:
             solution (InversionSolution): The input inversion solution.
             scale (float): The scaling factor to apply to the rupture rates.
             rupture_ids (Optional[Iterable[int]], optional): Optional collection of specific rupture ids to scale.
-                If provided, only these ruptures will be scaled. Defaults to None.
+                If provided, only these ruptures will be scaled; ids not in the solution are ignored.
+                Defaults to None.
 
         Returns:
             InversionSolution: A new instance of InversionSolution with the scaled rupture rates.
         """
-        # Retrieve the current rupture rates
-        rr = solution.solution_file.rupture_rates.copy()
-
-        # If specific rupture ids are provided, filter the data before scaling
-        if rupture_ids is not None:
-            rr_filter = rr["Rupture Index"].isin(rupture_ids)
-            rr.loc[rr_filter, 'Annual Rate'] = rr[rr_filter]['Annual Rate'] * scale
-        else:
-            rr['Annual Rate'] = rr['Annual Rate'] * scale
-
-        # Create a new InversionSolution instance
-        new_solution = InversionSolution()
-
-        # Update the rupture rates in the new solution
-        new_solution.solution_file.set_props(
-            rates=rr,
-            ruptures=solution.solution_file.ruptures.copy(),
-            indices=solution.solution_file.indices.copy(),
-            fault_sections=solution.solution_file.fault_sections.copy(),
-            average_slips=solution.solution_file.average_slips.copy(),
+        warnings.warn(
+            "scale_rupture_rates is deprecated; use solution * scale or solution * factor_series instead",
+            DeprecationWarning,
+            stacklevel=2,
         )
+        if rupture_ids is None:
+            return solution * scale
 
-        # Set the archive path for the new solution
-        new_solution.solution_file._archive_path = solution.solution_file.archive_path
-
-        return new_solution
+        ids = solution._rates_by_id().index
+        factor = pd.Series(np.where(ids.isin(list(rupture_ids)), scale, 1.0), index=ids)
+        return solution * factor
 
 
 class BranchInversionSolution(InversionSolution):
