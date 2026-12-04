@@ -46,6 +46,8 @@ def test_composite_to_archive_with_path_loaded_fss(fss_path, tmp_path):
 
 
 def test_filter_solution_with_path_loaded_fss(fss_path):
+    # A smoke test, not a regression test: the old `assert solution_file._archive` could never fail here,
+    # because filter_solution reads `fault_regime` (which loads the archive) before reaching it.
     # take the ids from a separate instance, so `fss` has read nothing before filter_solution
     # (from composite_rates, which holds only ruptures with a non-zero rate)
     rates = FaultSystemSolution.from_archive(fss_path).solution_file.composite_rates
