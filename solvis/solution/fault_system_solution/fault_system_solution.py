@@ -182,7 +182,7 @@ class FaultSystemSolution(InversionSolution):
             solution.solution_file.average_slips.copy(),
         )
 
-        fss_file._archive_path = solution.solution_file.archive_path
+        fss_file._copy_archive_source(solution.solution_file)
 
         new_fss = FaultSystemSolution(fss_file)
         new_fss.to_archive(io.BytesIO(), solution.solution_file.archive_path)  # initialise the _archive
