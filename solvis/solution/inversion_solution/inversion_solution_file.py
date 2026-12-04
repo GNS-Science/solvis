@@ -177,17 +177,29 @@ class InversionSolutionFile:
         Returns:
             A `zipfile.ZipFile` object representing the open archive.
         """
+        return zipfile.ZipFile(self._archive_buffer())
+
+    def _archive_buffer(self) -> io.BytesIO:
+        """Get the in-memory archive, loading it from the archive path on first use.
+
+        Use this rather than reading `_archive` directly: for a solution loaded from a path,
+        `_archive` stays `None` until something loads it.
+
+        Returns:
+            The archive bytes as a buffer.
+
+        Raises:
+            RuntimeError: if there is neither an in-memory archive nor an archive path.
+        """
         log.debug(f'archive path: {self._archive_path} archive: {self._archive} ')
         if self._archive is None:
             if self._archive_path is None:  # pragma: no cover  (this should never happen)
                 raise RuntimeError("archive_path cannot be None, unless we have an in-memory archive")
-            else:
-                tic = time.perf_counter()
-                self._archive = io.BytesIO(open(self._archive_path, 'rb').read())
-                toc = time.perf_counter()
-                log.debug(f'archive time to open zipfile {self._archive_path} {toc - tic:2.3f} seconds')
-
-        return zipfile.ZipFile(self._archive)
+            tic = time.perf_counter()
+            self._archive = io.BytesIO(open(self._archive_path, 'rb').read())
+            toc = time.perf_counter()
+            log.debug(f'archive time to open zipfile {self._archive_path} {toc - tic:2.3f} seconds')
+        return self._archive
 
     def _dataframe_from_csv(self, path, dtype=None):
         """
