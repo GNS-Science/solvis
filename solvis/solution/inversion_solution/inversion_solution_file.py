@@ -93,6 +93,17 @@ class InversionSolutionFile:
         self._archive_path: Path | None = None
         self._archive: io.BytesIO | None = None
 
+    def _copy_archive_source(self, source: 'InversionSolutionFile') -> None:
+        """Use the same source archive as `source`, so `to_archive` can clone its non-dataframe files.
+
+        Copies both the archive path and the in-memory archive (set by `from_archive(BytesIO)`).
+
+        Args:
+            source: the solution file to take the archive references from.
+        """
+        self._archive_path = source._archive_path
+        self._archive = source._archive
+
     def _write_dataframes(self, zip_archive: zipfile.ZipFile, reindex: bool = False):
         """
         Writes the dataframes to a zip archive.

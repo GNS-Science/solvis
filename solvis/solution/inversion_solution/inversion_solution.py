@@ -196,8 +196,7 @@ class InversionSolution:
             rates, ruptures, indices, solution.solution_file.fault_sections.copy(), average_slips
         )
 
-        # TODO:  there should be a new in-memory archive ??
-        new_solution.solution_file._archive_path = solution.solution_file.archive_path
+        new_solution.solution_file._copy_archive_source(solution.solution_file)
         return new_solution
 
     # Make numpy defer to our operators instead of broadcasting over the solution as an object.
@@ -243,8 +242,7 @@ class InversionSolution:
             fault_sections=self.solution_file.fault_sections.copy(),
             average_slips=self.solution_file.average_slips.copy(),
         )
-        new_solution.solution_file._archive_path = self.solution_file.archive_path
-        new_solution.solution_file._archive = self.solution_file._archive  # in-memory archives (from_archive(BytesIO))
+        new_solution.solution_file._copy_archive_source(self.solution_file)
         return new_solution
 
     def _aligned_series(self, other: pd.Series) -> pd.Series:
@@ -432,7 +430,7 @@ class BranchInversionSolution(InversionSolution):
         bis.solution_file.set_props(
             rates, ruptures, indices, solution.solution_file.fault_sections.copy(), solution.solution_file.average_slips
         )
-        bis.solution_file._archive_path = solution.solution_file._archive_path
+        bis.solution_file._copy_archive_source(solution.solution_file)
         return bis
 
     def __repr__(self):

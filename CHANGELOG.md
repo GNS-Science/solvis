@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- `InversionSolution.filter_solution`, `BranchInversionSolution.new_branch_solution` and `FaultSystemSolution.new_solution` (used by `from_branch_solutions`) keep the in-memory source archive, so solutions derived from `from_archive(BytesIO)` can be written with `to_archive` (#136)
+
 ### Removed
 - tests: skipped timing-ratio tests `test_combo_filtering_options` and `test_subsection_filtering_options`; they timed helpers defined only in the test and measured pandas warm-up order, not the filter approach (#106)
 
