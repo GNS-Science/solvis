@@ -119,12 +119,10 @@ class FaultSystemSolution(InversionSolution):
         )
 
         # now copy data from the original archive
-        assert solution.solution_file._archive, "Assumed _archive is not available"
-
         new_archive = io.BytesIO()
         with zipfile.ZipFile(new_archive, 'w') as new_zip:
             # write the core files
-            with zipfile.ZipFile(solution.solution_file._archive, 'r') as zf:
+            with solution.solution_file.archive as zf:
                 for item in zf.filelist:
                     if item.filename in solution.solution_file.DATAFRAMES:
                         log.debug(f'filter_solution() skipping copy of dataframe file: {item.filename}')

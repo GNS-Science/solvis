@@ -150,13 +150,8 @@ class CompositeSolution:
         with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED) as zout:
             for key, fss in self._solutions.items():
                 fss_name = f"{key}_fault_system_solution.zip"
-                fss_file = fss.solution_file
-                if fss_file._archive:
-                    # serialise the 'in-memory' archive
-                    fss_file._archive.seek(0)
-                    data_to_zip_direct(zout, fss_file._archive.read(), fss_name)
-                else:  # pragma: no cover
-                    raise RuntimeError("_archive is not defined")
+                # serialise the in-memory archive (loaded from the archive path if need be)
+                data_to_zip_direct(zout, fss.solution_file._archive_buffer().getvalue(), fss_name)
         self._archive_path = Path(archive_path)
 
     @staticmethod
