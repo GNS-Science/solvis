@@ -93,6 +93,20 @@ class InversionSolutionFile:
         self._archive_path: Path | None = None
         self._archive: io.BytesIO | None = None
 
+    def _copy_archive_source(self, source: 'InversionSolutionFile') -> None:
+        """Use the same source archive as `source`, so `to_archive` can clone its non-dataframe files.
+
+        Copies the archive path, and gives this file its own buffer over the source's in-memory archive
+        (set by `from_archive(BytesIO)`). Sharing one BytesIO would let ZipFiles in different threads
+        move each other's read position.
+
+        Args:
+            source: the solution file to take the archive from.
+        """
+        self._archive_path = source._archive_path
+        # getvalue() hands BytesIO the same bytes object, so nothing is copied until a buffer is written to.
+        self._archive = io.BytesIO(source._archive.getvalue()) if source._archive is not None else None
+
     def _write_dataframes(self, zip_archive: zipfile.ZipFile, reindex: bool = False):
         """
         Writes the dataframes to a zip archive.
@@ -131,7 +145,9 @@ class InversionSolutionFile:
             zin = zipfile.ZipFile(base_archive_path, 'r')
 
         log.debug(f'create zipfile {archive_path_or_buffer} with method {ZIP_METHOD}')
-        zout = zipfile.ZipFile(archive_path_or_buffer, 'w', ZIP_METHOD)
+        # build in memory, so afterwards `archive` reads what was written, even if the file is later removed
+        out = archive_path_or_buffer if isinstance(archive_path_or_buffer, io.BytesIO) else io.BytesIO()
+        zout = zipfile.ZipFile(out, 'w', ZIP_METHOD)
 
         log.debug(f'to_archive: skipping files: {self.DATAFRAMES}')
         # this copies in memory, skipping the dataframe files we'll want to overwrite
@@ -148,11 +164,12 @@ class InversionSolutionFile:
             self._write_dataframes(zout, reindex=False)
 
         data_to_zip_direct(zout, WARNING, "WARNING.md")
+        zout.close()  # write the central directory; this doesn't close the buffer
 
-        if isinstance(archive_path_or_buffer, io.BytesIO):
-            self._archive = archive_path_or_buffer
-        else:
+        if not isinstance(archive_path_or_buffer, io.BytesIO):
+            Path(archive_path_or_buffer).write_bytes(out.getvalue())
             self._archive_path = cast(Path, archive_path_or_buffer)
+        self._archive = out
 
     @property
     def archive_path(self) -> Path | None:
