@@ -27,9 +27,9 @@ def _plain(df: pd.DataFrame) -> pd.DataFrame:
 def _copied_files(archive: zipfile.ZipFile) -> dict[str, bytes]:
     """The files `to_archive` copies from the source archive, by name.
 
-    WARNING.md is left out: `to_archive` writes it again, so a solvis-written source ends up with two (see #4).
+    WARNING.md is left out: `to_archive` replaces it with the current text.
     """
-    skip = set(InversionSolutionFile.DATAFRAMES) | {"WARNING.md"}
+    skip = set(InversionSolutionFile.DATAFRAMES) | {InversionSolutionFile.WARNING_PATH}
     return {name: archive.read(name) for name in archive.namelist() if name not in skip}
 
 

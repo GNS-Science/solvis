@@ -80,6 +80,7 @@ class InversionSolutionFile:
     METADATA_PATH = 'metadata.json'
     LOGIC_TREE_PATH = 'ruptures/logic_tree_branch.json'
     SECT_SLIP_RATES_PATH = 'ruptures/sect_slip_rates.csv'
+    WARNING_PATH = 'WARNING.md'
 
     DATAFRAMES = [RATES_PATH, RUPTS_PATH, INDICES_PATH, AVG_SLIPS_PATH]
 
@@ -149,10 +150,11 @@ class InversionSolutionFile:
         out = archive_path_or_buffer if isinstance(archive_path_or_buffer, io.BytesIO) else io.BytesIO()
         zout = zipfile.ZipFile(out, 'w', ZIP_METHOD)
 
-        log.debug(f'to_archive: skipping files: {self.DATAFRAMES}')
-        # this copies in memory, skipping the dataframe files we'll want to overwrite
+        skip = [*self.DATAFRAMES, self.WARNING_PATH]
+        log.debug(f'to_archive: skipping files: {skip}')
+        # this copies in memory, skipping the files we write ourselves below
         for item in zin.infolist():
-            if item.filename in self.DATAFRAMES:
+            if item.filename in skip:
                 continue
             log.debug(f"writing to zipfile: {item.filename}")
             buffer = zin.read(item.filename)
@@ -163,7 +165,7 @@ class InversionSolutionFile:
         else:
             self._write_dataframes(zout, reindex=False)
 
-        data_to_zip_direct(zout, WARNING, "WARNING.md")
+        data_to_zip_direct(zout, WARNING, self.WARNING_PATH)
         zout.close()  # write the central directory; this doesn't close the buffer
 
         if not isinstance(archive_path_or_buffer, io.BytesIO):
