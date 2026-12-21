@@ -110,7 +110,6 @@ generated and saved:
 This example will generate the incremental MFD from an inversion solution, calculate the cumulative MFD and plot them.
 ```py
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
 from solvis.solution.inversion_solution import InversionSolution
@@ -120,22 +119,16 @@ solution = InversionSolution.from_archive("InversionSolution.zip")
 mfd = mfd_hist(solution.model.ruptures_with_rupture_rates)
 
 
-def plot_mfd(mfd: pd.DataFrame, ax):
+def plot_mfd(mfd: pd.Series, ax):
 
-    full_index = pd.CategoricalIndex(mfd.index.categories)
-    full_mfd = pd.Series(index=full_index, data=0)
-    mfd_cumulative = full_mfd + mfd
-    mfd_cumulative.fillna(0, inplace=True)
-
-    mfd_cumulative = mfd_cumulative.loc[::-1].cumsum().loc[::-1]
+    mfd_cumulative = mfd.loc[::-1].cumsum().loc[::-1]
     mag = [a.mid for a in mfd.index]
-    mag_cumulative = [a.mid for a in mfd_cumulative.index]
     dmag = mag[1] - mag[0]
-    rate = np.asarray(mfd)
+    rate = mfd.to_numpy(copy=True)
     rate[rate == 0] = 1e-20  # set minimum rate for log plots
     ax.set_yscale('log')
     ax.bar(x=mag, height=rate, width=0.8 * dmag)
-    ax.plot(mag_cumulative, mfd_cumulative)
+    ax.plot(mag, mfd_cumulative)
     ax.set_ylim([1e-10, 1])
 
 
