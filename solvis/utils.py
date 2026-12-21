@@ -14,7 +14,8 @@ def mfd_hist(ruptures_df: pd.DataFrame, rate_column: str = "Annual Rate") -> pd.
         rate_column: the dataframe column name containing the ruputre rates
 
     Returns:
-        a pandas Series of the MFD histogram.
+        a pandas Series of the MFD histogram, indexed by magnitude bin. All 0.1-wide bins from
+            5.0 to 9.9 are present; bins containing no ruptures have a rate of 0.
 
     Example:
         ```py
@@ -24,8 +25,8 @@ def mfd_hist(ruptures_df: pd.DataFrame, rate_column: str = "Annual Rate") -> pd.
     """
     # https://stackoverflow.com/questions/45273731/binning-a-column-with-python-pandas
     bins = [round(x / 100, 2) for x in range(500, 1000, 10)]
-    # Added observed=True in advance of default change (from False) as advised in pandas FutureWarning
-    mfd = ruptures_df.groupby(pd.cut(ruptures_df.Magnitude, bins=bins), observed=True)[rate_column].sum()
+    # observed=False keeps the empty bins, with a rate of 0
+    mfd = ruptures_df.groupby(pd.cut(ruptures_df.Magnitude, bins=bins), observed=False)[rate_column].sum()
     return mfd
 
 

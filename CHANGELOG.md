@@ -9,6 +9,7 @@
 - `CompositeSolution.to_archive` no longer raises `RuntimeError: _archive is not defined` for a `FaultSystemSolution` loaded from a path and added with `add_fault_system_solution` (#139)
 
 ### Changed
+- `mfd_hist` returns every magnitude bin from 5.0 to 9.9, with a rate of 0 for empty bins, instead of only the bins containing ruptures (#109)
 - `FaultSystemSolution.filter_solution` reads the source archive through the `archive` property instead of asserting that `_archive` is set. Not a user-facing fix: reading `fault_regime` earlier in the method always loaded the archive first (#139)
 
 ### Removed
