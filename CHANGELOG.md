@@ -6,6 +6,10 @@
 - derived solutions get their own copy of the in-memory source buffer instead of sharing it, so reading them from different threads is safe (#136)
 - after `to_archive(path)`, `solution_file.archive` reads the newly written file instead of the old source buffer (#136)
 - `BranchInversionSolution.new_branch_solution` copies `average_slips`, so changing the branch's table no longer changes the source solution's (#136)
+- `CompositeSolution.to_archive` no longer raises `RuntimeError: _archive is not defined` for a `FaultSystemSolution` loaded from a path and added with `add_fault_system_solution` (#139)
+
+### Changed
+- `FaultSystemSolution.filter_solution` reads the source archive through the `archive` property instead of asserting that `_archive` is set. Not a user-facing fix: reading `fault_regime` earlier in the method always loaded the archive first (#139)
 
 ### Removed
 - tests: skipped timing-ratio tests `test_combo_filtering_options` and `test_subsection_filtering_options`; they timed helpers defined only in the test and measured pandas warm-up order, not the filter approach (#106)
