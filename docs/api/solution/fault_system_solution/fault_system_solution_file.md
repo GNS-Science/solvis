@@ -8,4 +8,3 @@
       filters:
         - "!^_[^_]"
         - "!^log"
-        - "!^WARNING"

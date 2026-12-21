@@ -27,6 +27,7 @@ import nzshm_model as nm
 import pandas as pd
 
 from ..inversion_solution import InversionSolution
+from ..inversion_solution.inversion_solution_file import WARNING, data_to_zip_direct
 
 # from ..solution_surfaces_builder import SolutionSurfacesBuilder
 from ..typing import ModelLogicTreeBranch
@@ -127,6 +128,8 @@ class FaultSystemSolution(InversionSolution):
                     if item.filename in solution.solution_file.DATAFRAMES:
                         log.debug(f'filter_solution() skipping copy of dataframe file: {item.filename}')
                         continue
+                    if item.filename == solution.solution_file.WARNING_PATH:  # the current text is written below
+                        continue
                     if item.filename in solution.solution_file.OPENSHA_ONLY:  # drop bulky, opensha-only artefacts
                         log.debug(f'filter_solution() skipping copy of opensha only file: {item.filename}')
                         continue
@@ -135,6 +138,7 @@ class FaultSystemSolution(InversionSolution):
 
             # write the modifies tables
             new_solution_file._write_dataframes(new_zip, reindex=False)  # retain original rupture ids and structure
+            data_to_zip_direct(new_zip, WARNING, new_solution_file.WARNING_PATH)
         new_solution_file._archive = new_archive
         new_solution_file._archive.seek(0)
         return FaultSystemSolution(new_solution_file)

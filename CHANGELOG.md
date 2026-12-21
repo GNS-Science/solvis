@@ -7,11 +7,13 @@
 - after `to_archive(path)`, `solution_file.archive` reads the newly written file instead of the old source buffer (#136)
 - `BranchInversionSolution.new_branch_solution` copies `average_slips`, so changing the branch's table no longer changes the source solution's (#136)
 - `CompositeSolution.to_archive` no longer raises `RuntimeError: _archive is not defined` for a `FaultSystemSolution` loaded from a path and added with `add_fault_system_solution` (#139)
+- `to_archive` and `FaultSystemSolution.filter_solution` write exactly one, current `WARNING.md`, instead of adding another copy (and a `Duplicate name` warning) each time a solvis-written archive is rewritten (#138)
 
 ### Changed
 - `FaultSystemSolution.filter_solution` reads the source archive through the `archive` property instead of asserting that `_archive` is set. Not a user-facing fix: reading `fault_regime` earlier in the method always loaded the archive first (#139)
 
 ### Removed
+- unused `WARNING` text in `fault_system_solution_file.py` (#138)
 - tests: skipped timing-ratio tests `test_combo_filtering_options` and `test_subsection_filtering_options`; they timed helpers defined only in the test and measured pandas warm-up order, not the filter approach (#106)
 
 ## [1.5.0] 2026-12-04
